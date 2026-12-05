@@ -15,6 +15,24 @@ namespace GlobalSuccess.Desktop.Views.Home
         public HomeView()
         {
             InitializeComponent();
+            var messagesButton = LogicalTreeHelper.GetChildren(this)
+                .OfType<DependencyObject>()
+                .SelectMany(Descendants)
+                .OfType<Button>()
+                .SingleOrDefault(button => button.Content is StackPanel panel &&
+                    panel.Children.OfType<TextBlock>().Any(label => label.Text == "Tin nhắn"));
+            if (messagesButton != null)
+                messagesButton.Click += (_, _) => MainWindow.Instance?.NavigateTo(new Messages.MessageView());
+        }
+
+        internal static IEnumerable<DependencyObject> Descendants(DependencyObject element)
+        {
+            yield return element;
+            foreach (var child in LogicalTreeHelper.GetChildren(element).OfType<DependencyObject>())
+            {
+                foreach (var descendant in Descendants(child))
+                    yield return descendant;
+            }
         }
 
         private async void UserControl_Loaded(object sender, RoutedEventArgs e)

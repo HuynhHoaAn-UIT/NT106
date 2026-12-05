@@ -125,7 +125,7 @@ internal sealed class ChatRouter
                         throw new FormatException();
                     }
 
-                    if (!rooms.Broadcast(client, roomId, Frame("CHAT_MESSAGE", null, new { roomId, text })))
+                    if (!rooms.Broadcast(client, roomId, Frame("CHAT_MESSAGE", requestId, new { roomId, text, sentAtUtc = DateTimeOffset.UtcNow })))
                     {
                         client.Send(Frame("ERROR", requestId, new { message = "Join the room first." }));
                     }
