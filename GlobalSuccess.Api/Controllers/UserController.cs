@@ -40,6 +40,7 @@ namespace GlobalSuccess.Api.Controllers
                     created_at AS CreatedAt 
                 FROM Users 
                 WHERE user_id = @UserId 
+                  AND status = 'ACTIVE' -- [Task 30.1] Chỉ trả về hồ sơ nếu tài khoản còn hoạt động
                 LIMIT 1";
 
             var user = await connection.QuerySingleOrDefaultAsync<UserProfileResponse>(sql, new { UserId = userId });
@@ -70,7 +71,8 @@ namespace GlobalSuccess.Api.Controllers
                 SET full_name = @FullName, 
                     avatar_url = @AvatarUrl,
                     updated_at = NOW() 
-                WHERE user_id = @UserId";
+                WHERE user_id = @UserId
+                  AND status = 'ACTIVE'"; // [Task 30.1] Không cho phép cập nhật hồ sơ nếu tài khoản đã bị xóa
 
             int rowsAffected = await connection.ExecuteAsync(sql, new
             {
