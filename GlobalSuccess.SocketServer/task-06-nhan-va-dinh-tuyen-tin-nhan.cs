@@ -6,7 +6,7 @@ using System.Buffers.Binary;
 using System.Net.Sockets;
 using System.Text.Json;
 
-internal sealed class ChatRouter
+internal sealed class ChatRouter(PrivateChat direct)
 {
     private const int MaxFrameSize = 1024 * 1024;
     private readonly ChatRooms rooms = new();
@@ -58,12 +58,13 @@ internal sealed class ChatRouter
             {
                 // Socket đã đóng.
             }
-            catch (Exception error) when (error is IOException or SocketException)
+            catch (Exception error) when (error is IOException or SocketException or InvalidDataException)
             {
                 Console.WriteLine($"Connection error for {endpoint}: {error.Message}");
             }
             finally
             {
+                direct.Leave(client);
                 rooms.Leave(client);
                 session.Cancel();
                 socket.Dispose();
@@ -98,7 +99,7 @@ internal sealed class ChatRouter
                     client.Send(Frame("FILE_RESULT", requestId, reply));
                 }
                 catch (Exception error) when (error is FormatException or JsonException or
-                    KeyNotFoundException or InvalidOperationException or IOException or UnauthorizedAccessException)
+                    KeyNotFoundException or InvalidOperationException or IOException or InvalidDataException or UnauthorizedAccessException)
                 {
                     await upload.DisposeAsync();
                     client.Send(Frame("ERROR", requestId, new { message = "Upload failed. Start again with FILE_BEGIN." }));
@@ -106,6 +107,22 @@ internal sealed class ChatRouter
 
                 return;
             }
+
+            if (type == "AUTH")
+            {
+                direct.Authenticate(client, requestId, body);
+                return;
+            }
+
+            if (type == "PRIVATE_MESSAGE")
+            {
+                direct.Deliver(client, requestId, body);
+                return;
+            }
+
+            // Không để tin có người nhận cụ thể rơi vào luồng phát chung.
+            if (body.TryGetProperty("receiverId", out _))
+                throw new FormatException();
 
             string? roomId = body.GetProperty("roomId").GetString();
             if (string.IsNullOrWhiteSpace(roomId) || roomId.Length > 64)
@@ -146,7 +163,7 @@ internal sealed class ChatRouter
         }
     }
 
-    private static byte[] Frame(string type, string? requestId, object body)
+    internal static byte[] Frame(string type, string? requestId, object body)
     {
         byte[] json = JsonSerializer.SerializeToUtf8Bytes(new
         {

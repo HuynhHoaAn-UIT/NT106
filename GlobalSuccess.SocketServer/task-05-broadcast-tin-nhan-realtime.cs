@@ -50,12 +50,11 @@ internal sealed class ChatClient(TcpClient socket)
         new BoundedChannelOptions(32) { SingleReader = true });
 
     // Một tác vụ ghi cho mỗi client để các frame không bị xen byte.
-    public void Send(byte[] frame)
+    public bool Send(byte[] frame)
     {
-        if (!outgoing.Writer.TryWrite(frame))
-        {
-            socket.Dispose();
-        }
+        if (outgoing.Writer.TryWrite(frame)) return true;
+        socket.Dispose();
+        return false;
     }
 
     public async Task WriteAsync(NetworkStream stream, CancellationToken cancellationToken)
