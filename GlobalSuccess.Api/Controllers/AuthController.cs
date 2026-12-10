@@ -46,10 +46,10 @@ namespace GlobalSuccess.Api.Controllers
             // Băm mật khẩu bằng BCrypt
             string passwordHash = BCrypt.Net.BCrypt.HashPassword(request.Password);
 
-            // Thêm người dùng mới vào bảng Users
+            // Thêm người dùng mới vào bảng Users (mặc định status = 'ACTIVE')
             string insertSql = @"
-                INSERT INTO Users (email, password_hash, full_name, created_at)
-                VALUES (@Email, @PasswordHash, @FullName, NOW());
+                INSERT INTO Users (email, password_hash, full_name, status, created_at)
+                VALUES (@Email, @PasswordHash, @FullName, 'ACTIVE', NOW());
                 SELECT LAST_INSERT_ID();";
 
             long newUserId = await connection.ExecuteScalarAsync<long>(insertSql, new
@@ -71,8 +71,8 @@ namespace GlobalSuccess.Api.Controllers
             using var connection = new MySqlConnection(_connectionString);
             await connection.OpenAsync();
 
-            // Tìm user theo Email trong MySQL Azure
-            string querySql = "SELECT user_id, email, password_hash, full_name FROM Users WHERE email = @Email LIMIT 1";
+            // Tìm user theo Email trong MySQL Azure (lấy thêm cột status cho Task 30.1)
+            string querySql = "SELECT user_id, email, password_hash, full_name, status FROM Users WHERE email = @Email LIMIT 1";
             var user = await connection.QuerySingleOrDefaultAsync<dynamic>(querySql, new { request.Email });
 
             if (user == null)
