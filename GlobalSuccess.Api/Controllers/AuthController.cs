@@ -78,6 +78,11 @@ namespace GlobalSuccess.Api.Controllers
             if (user == null)
                 return Unauthorized("Email hoặc Mật khẩu không chính xác.");
 
+            // [Task 30.1] Chặn đăng nhập nếu tài khoản đã bị xóa hoặc vô hiệu hóa
+            string accountStatus = (string?)user.status ?? "ACTIVE";
+            if (!string.Equals(accountStatus, "ACTIVE", StringComparison.OrdinalIgnoreCase))
+                return Unauthorized("Tài khoản này đã bị xóa hoặc vô hiệu hóa.");
+
             // So khớp mật khẩu với chuỗi hash trong database
             bool isPasswordCorrect = BCrypt.Net.BCrypt.Verify(request.Password, (string)user.password_hash);
             if (!isPasswordCorrect)
