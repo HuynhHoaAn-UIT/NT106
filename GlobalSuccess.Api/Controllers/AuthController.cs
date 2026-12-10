@@ -117,8 +117,8 @@ namespace GlobalSuccess.Api.Controllers
             using var connection = new MySqlConnection(_connectionString);
             await connection.OpenAsync();
 
-            // Kiểm tra email có trong bảng Users chưa
-            string checkSql = "SELECT COUNT(1) FROM Users WHERE email = @Email";
+            // Kiểm tra email có trong bảng Users và đang ở trạng thái ACTIVE chưa ([Task 30.1])
+            string checkSql = "SELECT COUNT(1) FROM Users WHERE email = @Email AND status = 'ACTIVE'";
             int exists = await connection.ExecuteScalarAsync<int>(checkSql, new { request.Email });
             if (exists == 0)
                 return NotFound("Email này chưa được đăng ký trong hệ thống.");
@@ -210,8 +210,8 @@ namespace GlobalSuccess.Api.Controllers
             using var connection = new MySqlConnection(_connectionString);
             await connection.OpenAsync();
 
-            // Cập nhật mật khẩu mới vào bảng Users trên Azure
-            string updateSql = "UPDATE Users SET password_hash = @PasswordHash WHERE email = @Email";
+            // Cập nhật mật khẩu mới vào bảng Users trên Azure (chỉ áp dụng cho tài khoản ACTIVE - [Task 30.1])
+            string updateSql = "UPDATE Users SET password_hash = @PasswordHash WHERE email = @Email AND status = 'ACTIVE'";
             await connection.ExecuteAsync(updateSql, new { PasswordHash = passwordHash, Email = request.Email.Trim() });
 
             // Xóa mã OTP đi sau khi đổi thành công để không bị dùng lại
