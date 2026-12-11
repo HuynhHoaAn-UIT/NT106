@@ -30,5 +30,12 @@ namespace GlobalSuccess.Desktop.Services
             CurrentFullName = null;
             Http.DefaultRequestHeaders.Authorization = null;
         }
+
+        // [Task 30.3] Xóa JWT trên Client và đóng luôn kết nối Socket
+        public static void EndSession()
+        {
+            ClearToken();
+            SocketClient.CloseCurrent();
+        }
     }
 }
