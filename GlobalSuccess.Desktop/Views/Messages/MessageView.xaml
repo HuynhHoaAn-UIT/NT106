@@ -270,7 +270,7 @@
                 <StackPanel Grid.Row="4"
                             Margin="10,0,10,10">
 
-                    <Button Style="{StaticResource SidebarButtonStyle}">
+                    <Button Click="Logout_Click" Style="{StaticResource SidebarButtonStyle}">
                         <StackPanel Orientation="Horizontal">
                             <svgc:SvgViewbox
                                 Source="/Assets/Icons/log_out.svg"
@@ -322,7 +322,7 @@
                                  VerticalAlignment="Center"/>
 
                         <TextBlock Grid.Column="0"
-                                   Text="KL"
+                                   x:Name="Initials" Text="GS"
                                    FontFamily="Inter"
                                    FontSize="11"
                                    FontWeight="Bold"
@@ -333,7 +333,7 @@
                         <StackPanel Grid.Column="1"
                                     VerticalAlignment="Center"
                                     Margin="8,0,0,0">
-                            <TextBlock Text="Nguyễn Kim Loan"
+                            <TextBlock x:Name="AccountName" Text="Tài khoản" TextTrimming="CharacterEllipsis"
                                        FontFamily="Inter"
                                        FontSize="10"
                                        FontWeight="SemiBold"
@@ -458,21 +458,14 @@
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
-                <!-- PAGE HEADER -->
-                <StackPanel Grid.Row="0"
-                            Margin="0,0,0,18">
-
-                    <TextBlock Text="Tin nhắn"
-                               FontFamily="Suez One"
-                               FontSize="28"
-                               Foreground="#0F172A"/>
-
-                    <TextBlock Text="DAPHNE AND PEERS"
-                               FontFamily="Inter"
-                               FontSize="10"
-                               Foreground="#94A3B8"
-                               Margin="0,5,0,0"/>
-                </StackPanel>
+                <DockPanel Margin="0,0,0,14">
+                    <Button DockPanel.Dock="Right" Content="Trang chủ" Click="Home_Click" Width="100"
+                            Style="{StaticResource PrimaryButtonStyle}"/>
+                    <StackPanel>
+                        <TextBlock Text="Tin nhắn riêng" FontSize="24" FontWeight="SemiBold" Foreground="#0F172A"/>
+                        <TextBlock x:Name="ConnectionStatus" Text="Đang kết nối…" Margin="0,5,0,0" Foreground="#475569"/>
+                    </StackPanel>
+                </DockPanel>
 
                 <!-- MESSAGING PANEL -->
                 <Border Grid.Row="1"
@@ -488,900 +481,67 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
 
-                        <!-- ================================= -->
-                        <!-- LEFT: CONVERSATION LIST -->
-                        <!-- ================================= -->
+                        <Border BorderBrush="#E2E8F0" BorderThickness="0,0,1,0" Padding="14">
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Top">
+                                    <TextBlock x:Name="MyId" Text="Đang xác thực ID…" FontWeight="SemiBold"
+                                               Foreground="#211B70" FontSize="15" Margin="0,0,0,16"/>
+                                    <TextBlock Text="ID người nhận" Foreground="#475569" Margin="0,0,0,6"/>
+                                    <DockPanel>
+                                        <Button x:Name="OpenChat" Content="Mở chat" Width="82" DockPanel.Dock="Right"
+                                                Style="{StaticResource PrimaryButtonStyle}" Click="Open_Click" IsEnabled="False"/>
+                                        <TextBox x:Name="RecipientId" MaxLength="19" Margin="0,0,8,0" Padding="8,0"
+                                                 VerticalContentAlignment="Center" KeyDown="Recipient_KeyDown"/>
+                                    </DockPanel>
+                                    <TextBlock x:Name="DirectoryHint" Foreground="#64748B" TextWrapping="Wrap"
+                                               Text="Nhập ID hiển thị trên máy của người nhận." Margin="0,10,0,18"/>
+                                    <TextBlock Text="Danh sách trò chuyện" FontWeight="SemiBold" FontSize="14"/>
+                                </StackPanel>
+                                <ListBox x:Name="Contacts" Margin="0,10,0,0" BorderThickness="0" SelectedValuePath="Id"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="SelectChat">
+                                    <ListBox.ItemContainerStyle>
+                                        <Style TargetType="ListBoxItem">
+                                            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                            <Setter Property="Padding" Value="8,10"/>
+                                        </Style>
+                                    </ListBox.ItemContainerStyle>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding Summary}" Foreground="#475569" Margin="0,4,0,0"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </DockPanel>
+                        </Border>
 
-                        <Grid Grid.Column="0"
-                              Background="White">
-
+                        <Grid Grid.Column="1" Margin="1">
                             <Grid.RowDefinitions>
-                                <RowDefinition Height="42"/>
-                                <RowDefinition Height="44"/>
-                                <RowDefinition Height="50"/>
+                                <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
-
-                            <!-- CONVERSATION HEADER -->
-                            <Grid Grid.Row="0"
-                                  Margin="16,0,14,0">
-
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-
-                                <TextBlock Text="Trò chuyện"
-                                           FontFamily="Suez One"
-                                           FontSize="16"
-                                           Foreground="#0F172A"
-                                           VerticalAlignment="Center"/>
-
-                                <Button Grid.Column="1"
-                                        Content="✎"
-                                        Style="{StaticResource ChatActionButtonStyle}"
-                                        FontSize="17"/>
-                            </Grid>
-
-                            <!-- CONVERSATION SEARCH -->
-                            <Border Grid.Row="1"
-                                    Margin="14,0,14,6"
-                                    BorderBrush="#E2E8F0"
-                                    BorderThickness="1"
-                                    CornerRadius="8">
-
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="30"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-
-                                    <TextBlock Text="⌕"
-                                               FontSize="18"
-                                               Foreground="#64748B"
-                                               HorizontalAlignment="Center"
-                                               VerticalAlignment="Center"/>
-
-                                    <TextBox Grid.Column="1"
-                                             Style="{StaticResource SearchTextBoxStyle}"
-                                             Text="Tìm kiếm"/>
-                                </Grid>
-                            </Border>
-
-                            <!-- QUICK CONTACTS -->
-                            <ScrollViewer Grid.Row="2"
-                                          HorizontalScrollBarVisibility="Auto"
-                                          VerticalScrollBarVisibility="Disabled">
-
-                                <StackPanel Orientation="Horizontal"
-                                            Margin="12,5,8,5">
-
-                                    <StackPanel Margin="5,0">
-                                        <Ellipse Width="34"
-                                                 Height="34"
-                                                 Fill="#E7F0F7"/>
-                                        <TextBlock Text="◉"
-                                                   Foreground="#4C8DBA"
-                                                   HorizontalAlignment="Center"
-                                                   Margin="0,-27,0,0"
-                                                   IsHitTestVisible="False"/>
-                                    </StackPanel>
-
-                                    <Ellipse Width="34"
-                                             Height="34"
-                                             Fill="#E8DDCB"
-                                             Margin="5,0"/>
-
-                                    <Ellipse Width="34"
-                                             Height="34"
-                                             Fill="#E6F2EC"
-                                             Margin="5,0"/>
-
-                                    <Ellipse Width="34"
-                                             Height="34"
-                                             Fill="#DCEBE2"
-                                             Margin="5,0"/>
-
-                                    <Ellipse Width="34"
-                                             Height="34"
-                                             Fill="#D8E2F1"
-                                             Margin="5,0"/>
-                                </StackPanel>
+                            <StackPanel Margin="16,12">
+                                <TextBlock x:Name="ChatTitle" Text="Chọn người nhận" FontSize="15"
+                                           FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="Tin nhắn chỉ được giữ khi màn hình này đang mở." Margin="0,4,0,0"
+                                           Foreground="#64748B" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <ScrollViewer x:Name="History" Grid.Row="1" Background="#F4F7FC" Padding="14"
+                                          VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel x:Name="Messages"/>
                             </ScrollViewer>
-
-                            <!-- CONTACT LIST -->
-                            <ScrollViewer Grid.Row="3"
-                                          VerticalScrollBarVisibility="Auto"
-                                          HorizontalScrollBarVisibility="Disabled">
-
-                                <StackPanel>
-
-                                    <!-- CONTACT 1 -->
-                                    <Border Background="#F8F8FC"
-                                            Padding="12,10">
-
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="42"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-
-                                            <Ellipse Width="34"
-                                                     Height="34"
-                                                     Fill="#E3EAF3"/>
-
-                                            <TextBlock Grid.Column="0"
-                                                       Text="T"
-                                                       FontFamily="Inter"
-                                                       FontWeight="Bold"
-                                                       Foreground="#211B70"
-                                                       HorizontalAlignment="Center"
-                                                       VerticalAlignment="Center"/>
-
-                                            <StackPanel Grid.Column="1"
-                                                        Margin="8,0,0,0"
-                                                        VerticalAlignment="Center">
-                                                <TextBlock Text="Tâm Anh"
-                                                           FontFamily="Inter"
-                                                           FontSize="11"
-                                                           FontWeight="SemiBold"
-                                                           Foreground="#0F172A"/>
-                                                <TextBlock Text="Bạn: Chúc em thành công."
-                                                           FontFamily="Inter"
-                                                           FontSize="9"
-                                                           Foreground="#94A3B8"
-                                                           Margin="0,4,0,0"
-                                                           TextTrimming="CharacterEllipsis"/>
-                                            </StackPanel>
-
-                                            <TextBlock Grid.Column="2"
-                                                       Text="10:58"
-                                                       FontFamily="Inter"
-                                                       FontSize="9"
-                                                       Foreground="#94A3B8"
-                                                       VerticalAlignment="Center"/>
-                                        </Grid>
-                                    </Border>
-
-                                    <!-- CONTACT 2 -->
-                                    <Border Padding="12,10">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="42"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-
-                                            <Ellipse Width="34"
-                                                     Height="34"
-                                                     Fill="#E8DDCB"/>
-
-                                            <TextBlock Grid.Column="0"
-                                                       Text="D"
-                                                       FontWeight="Bold"
-                                                       Foreground="#8A6D4F"
-                                                       HorizontalAlignment="Center"
-                                                       VerticalAlignment="Center"/>
-
-                                            <StackPanel Grid.Column="1"
-                                                        Margin="8,0,0,0"
-                                                        VerticalAlignment="Center">
-                                                <TextBlock Text="DABIS"
-                                                           FontFamily="Inter"
-                                                           FontSize="11"
-                                                           FontWeight="SemiBold"
-                                                           Foreground="#0F172A"/>
-                                                <TextBlock Text="DABIS đã gửi một tệp đính kèm."
-                                                           FontFamily="Inter"
-                                                           FontSize="9"
-                                                           Foreground="#94A3B8"
-                                                           Margin="0,4,0,0"
-                                                           TextTrimming="CharacterEllipsis"/>
-                                            </StackPanel>
-
-                                            <TextBlock Grid.Column="2"
-                                                       Text="10:28"
-                                                       FontFamily="Inter"
-                                                       FontSize="9"
-                                                       Foreground="#94A3B8"
-                                                       VerticalAlignment="Center"/>
-                                        </Grid>
-                                    </Border>
-
-                                    <!-- CONTACT 3 -->
-                                    <Border Padding="12,10">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="42"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-
-                                            <Ellipse Width="34"
-                                                     Height="34"
-                                                     Fill="#E6F2EC"/>
-
-                                            <TextBlock Grid.Column="0"
-                                                       Text="K"
-                                                       FontWeight="Bold"
-                                                       Foreground="#3A956C"
-                                                       HorizontalAlignment="Center"
-                                                       VerticalAlignment="Center"/>
-
-                                            <StackPanel Grid.Column="1"
-                                                        Margin="8,0,0,0"
-                                                        VerticalAlignment="Center">
-                                                <TextBlock Text="Kim Ngân"
-                                                           FontFamily="Inter"
-                                                           FontSize="11"
-                                                           FontWeight="SemiBold"
-                                                           Foreground="#0F172A"/>
-                                                <TextBlock Text="2 tin nhắn mới"
-                                                           FontFamily="Inter"
-                                                           FontSize="9"
-                                                           Foreground="#94A3B8"
-                                                           Margin="0,4,0,0"/>
-                                            </StackPanel>
-
-                                            <TextBlock Grid.Column="2"
-                                                       Text="09:14"
-                                                       FontFamily="Inter"
-                                                       FontSize="9"
-                                                       Foreground="#94A3B8"
-                                                       VerticalAlignment="Center"/>
-                                        </Grid>
-                                    </Border>
-
-                                    <!-- CONTACT 4 -->
-                                    <Border Padding="12,10">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="42"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-
-                                            <Ellipse Width="34"
-                                                     Height="34"
-                                                     Fill="#DDF2E8"/>
-
-                                            <TextBlock Grid.Column="0"
-                                                       Text="L"
-                                                       FontWeight="Bold"
-                                                       Foreground="#20996B"
-                                                       HorizontalAlignment="Center"
-                                                       VerticalAlignment="Center"/>
-
-                                            <StackPanel Grid.Column="1"
-                                                        Margin="8,0,0,0"
-                                                        VerticalAlignment="Center">
-                                                <TextBlock Text="Lên"
-                                                           FontFamily="Inter"
-                                                           FontSize="11"
-                                                           FontWeight="SemiBold"
-                                                           Foreground="#0F172A"/>
-                                                <TextBlock Text="526 tin nhắn mới"
-                                                           FontFamily="Inter"
-                                                           FontSize="9"
-                                                           Foreground="#94A3B8"
-                                                           Margin="0,4,0,0"/>
-                                            </StackPanel>
-
-                                            <TextBlock Grid.Column="2"
-                                                       Text="7:15"
-                                                       FontFamily="Inter"
-                                                       FontSize="9"
-                                                       Foreground="#94A3B8"
-                                                       VerticalAlignment="Center"/>
-                                        </Grid>
-                                    </Border>
-
-                                    <!-- CONTACT 5 -->
-                                    <Border Padding="12,10">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="42"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-
-                                            <Ellipse Width="34"
-                                                     Height="34"
-                                                     Fill="#D8E2F1"/>
-
-                                            <TextBlock Grid.Column="0"
-                                                       Text="T"
-                                                       FontWeight="Bold"
-                                                       Foreground="#211B70"
-                                                       HorizontalAlignment="Center"
-                                                       VerticalAlignment="Center"/>
-
-                                            <StackPanel Grid.Column="1"
-                                                        Margin="8,0,0,0"
-                                                        VerticalAlignment="Center">
-                                                <TextBlock Text="Thu Trâm"
-                                                           FontFamily="Inter"
-                                                           FontSize="11"
-                                                           FontWeight="SemiBold"
-                                                           Foreground="#0F172A"/>
-                                                <TextBlock Text="Đã bày tỏ cảm xúc về tin nhắn..."
-                                                           FontFamily="Inter"
-                                                           FontSize="9"
-                                                           Foreground="#94A3B8"
-                                                           Margin="0,4,0,0"
-                                                           TextTrimming="CharacterEllipsis"/>
-                                            </StackPanel>
-
-                                            <TextBlock Grid.Column="2"
-                                                       Text="7:15"
-                                                       FontFamily="Inter"
-                                                       FontSize="9"
-                                                       Foreground="#94A3B8"
-                                                       VerticalAlignment="Center"/>
-                                        </Grid>
-                                    </Border>
-
-                                    <!-- CONTACT 6 -->
-                                    <Border Padding="12,10">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="42"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-
-                                            <Ellipse Width="34"
-                                                     Height="34"
-                                                     Fill="#F0DFE2"/>
-
-                                            <TextBlock Grid.Column="0"
-                                                       Text="V"
-                                                       FontWeight="Bold"
-                                                       Foreground="#A34D5D"
-                                                       HorizontalAlignment="Center"
-                                                       VerticalAlignment="Center"/>
-
-                                            <StackPanel Grid.Column="1"
-                                                        Margin="8,0,0,0"
-                                                        VerticalAlignment="Center">
-                                                <TextBlock Text="Thu Vũ"
-                                                           FontFamily="Inter"
-                                                           FontSize="11"
-                                                           FontWeight="SemiBold"
-                                                           Foreground="#0F172A"/>
-                                                <TextBlock Text="Ok bạn"
-                                                           FontFamily="Inter"
-                                                           FontSize="9"
-                                                           Foreground="#94A3B8"
-                                                           Margin="0,4,0,0"/>
-                                            </StackPanel>
-
-                                            <TextBlock Grid.Column="2"
-                                                       Text="7:14"
-                                                       FontFamily="Inter"
-                                                       FontSize="9"
-                                                       Foreground="#94A3B8"
-                                                       VerticalAlignment="Center"/>
-                                        </Grid>
-                                    </Border>
-                                </StackPanel>
-                            </ScrollViewer>
-                        </Grid>
-
-                        <!-- VERTICAL DIVIDER -->
-                        <Border Grid.Column="0"
-                                HorizontalAlignment="Right"
-                                Width="1"
-                                Background="#E2E8F0"/>
-
-                        <!-- ================================= -->
-                        <!-- RIGHT: CHAT WINDOW -->
-                        <!-- ================================= -->
-
-                        <Grid Grid.Column="1"
-                              Background="#F4F7FC">
-
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="54"/>
-                                <RowDefinition Height="*"/>
-                                <RowDefinition Height="54"/>
-                            </Grid.RowDefinitions>
-
-                            <!-- CHAT HEADER -->
-                            <Border Grid.Row="0"
-                                    Background="White"
-                                    BorderBrush="#E2E8F0"
-                                    BorderThickness="0,0,0,1"
-                                    Padding="16,0">
-
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="42"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-
-                                    <Ellipse Width="34"
-                                             Height="34"
-                                             Fill="#E8D8C8"
-                                             VerticalAlignment="Center"/>
-
-                                    <TextBlock Grid.Column="0"
-                                               Text="M"
-                                               FontWeight="Bold"
-                                               Foreground="#8A6D4F"
-                                               HorizontalAlignment="Center"
-                                               VerticalAlignment="Center"/>
-
-                                    <StackPanel Grid.Column="1"
-                                                VerticalAlignment="Center"
-                                                Margin="8,0,0,0">
-                                        <TextBlock Text="Martha Craig"
-                                                   FontFamily="Inter"
-                                                   FontSize="11"
-                                                   FontWeight="SemiBold"
-                                                   Foreground="#0F172A"/>
-
-                                        <StackPanel Orientation="Horizontal"
-                                                    Margin="0,4,0,0">
-                                            <Ellipse Width="6"
-                                                     Height="6"
-                                                     Fill="#22C55E"
-                                                     VerticalAlignment="Center"/>
-                                            <TextBlock Text=" Đang trực tuyến"
-                                                       FontFamily="Inter"
-                                                       FontSize="9"
-                                                       Foreground="#94A3B8"/>
-                                        </StackPanel>
-                                    </StackPanel>
-
-                                    <Button Grid.Column="2"
-                                            Content="♧"
-                                            Style="{StaticResource ChatActionButtonStyle}"/>
-
-                                    <Button Grid.Column="3"
-                                            Content="▣"
-                                            Style="{StaticResource ChatActionButtonStyle}"/>
-
-                                    <Button Grid.Column="4"
-                                            Content="ⓘ"
-                                            Style="{StaticResource ChatActionButtonStyle}"/>
-                                </Grid>
-                            </Border>
-
-                            <!-- CHAT HISTORY -->
-                            <ScrollViewer Grid.Row="1"
-                                          VerticalScrollBarVisibility="Auto"
-                                          HorizontalScrollBarVisibility="Disabled">
-
-                                <StackPanel Margin="18,12,18,14">
-
-                                    <!-- DATE -->
-                                    <TextBlock Text="Hôm nay"
-                                               FontFamily="Inter"
-                                               FontSize="9"
-                                               Foreground="#94A3B8"
-                                               HorizontalAlignment="Center"
-                                               Margin="0,0,0,12"/>
-
-                                    <!-- MY MESSAGE 1 -->
-                                    <Border Background="#EEEDFA"
-                                            CornerRadius="10"
-                                            Padding="12,9"
-                                            HorizontalAlignment="Right"
-                                            MaxWidth="360"
-                                            Margin="0,0,0,7">
-                                        <StackPanel>
-                                            <TextBlock Text="Chào buổi sáng!"
-                                                       Style="{StaticResource ChatMessageTextStyle}"
-                                                       Foreground="#334155"/>
-                                            <TextBlock Text="10:10  ✓✓"
-                                                       FontFamily="Inter"
-                                                       FontSize="8"
-                                                       Foreground="#94A3B8"
-                                                       HorizontalAlignment="Right"
-                                                       Margin="0,4,0,0"/>
-                                        </StackPanel>
-                                    </Border>
-
-                                    <!-- MY MESSAGE 2 -->
-                                    <Border Background="#EEEDFA"
-                                            CornerRadius="10"
-                                            Padding="12,9"
-                                            HorizontalAlignment="Right"
-                                            MaxWidth="360"
-                                            Margin="0,0,0,10">
-                                        <StackPanel>
-                                            <TextBlock Text="Nhật Bản trông thật tuyệt!"
-                                                       Style="{StaticResource ChatMessageTextStyle}"/>
-                                            <TextBlock Text="10:10  ✓✓"
-                                                       FontFamily="Inter"
-                                                       FontSize="8"
-                                                       Foreground="#94A3B8"
-                                                       HorizontalAlignment="Right"
-                                                       Margin="0,4,0,0"/>
-                                        </StackPanel>
-                                    </Border>
-
-                                    <!-- IMAGE MESSAGE ROW 1 -->
-                                    <Grid Margin="0,0,0,10">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="*"/>
-                                        </Grid.ColumnDefinitions>
-
-                                        <!-- IMAGE 1 -->
-                                        <Border Grid.Column="0"
-                                                Background="#EEEDFA"
-                                                CornerRadius="9"
-                                                Padding="8"
-                                                HorizontalAlignment="Left"
-                                                Width="180">
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="48"/>
-                                                    <ColumnDefinition Width="*"/>
-                                                    <ColumnDefinition Width="18"/>
-                                                </Grid.ColumnDefinitions>
-
-                                                <Border Width="44"
-                                                        Height="44"
-                                                        Background="#DCE6E9"
-                                                        CornerRadius="6">
-                                                    <TextBlock Text="▧"
-                                                               FontSize="20"
-                                                               Foreground="#64748B"
-                                                               HorizontalAlignment="Center"
-                                                               VerticalAlignment="Center"/>
-                                                </Border>
-
-                                                <StackPanel Grid.Column="1"
-                                                            VerticalAlignment="Center"
-                                                            Margin="7,0,0,0">
-                                                    <TextBlock Text="IMG_0475.PNG"
-                                                               FontFamily="Inter"
-                                                               FontSize="9"
-                                                               FontWeight="SemiBold"
-                                                               Foreground="#334155"/>
-                                                    <TextBlock Text="2.4 MB"
-                                                               FontFamily="Inter"
-                                                               FontSize="8"
-                                                               Foreground="#64748B"
-                                                               Margin="0,3,0,0"/>
-                                                    <TextBlock Text="10:15  ✓✓"
-                                                               FontFamily="Inter"
-                                                               FontSize="8"
-                                                               Foreground="#94A3B8"
-                                                               Margin="0,3,0,0"/>
-                                                </StackPanel>
-
-                                                <TextBlock Grid.Column="2"
-                                                           Text="⇩"
-                                                           FontSize="15"
-                                                           Foreground="#211B70"
-                                                           VerticalAlignment="Center"/>
-                                            </Grid>
-                                        </Border>
-
-                                        <!-- IMAGE 2 -->
-                                        <Border Grid.Column="1"
-                                                Background="#EEEDFA"
-                                                CornerRadius="9"
-                                                Padding="8"
-                                                HorizontalAlignment="Right"
-                                                Width="180">
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="48"/>
-                                                    <ColumnDefinition Width="*"/>
-                                                    <ColumnDefinition Width="18"/>
-                                                </Grid.ColumnDefinitions>
-
-                                                <Border Width="44"
-                                                        Height="44"
-                                                        Background="#E6E0D4"
-                                                        CornerRadius="6">
-                                                    <TextBlock Text="▧"
-                                                               FontSize="20"
-                                                               Foreground="#64748B"
-                                                               HorizontalAlignment="Center"
-                                                               VerticalAlignment="Center"/>
-                                                </Border>
-
-                                                <StackPanel Grid.Column="1"
-                                                            VerticalAlignment="Center"
-                                                            Margin="7,0,0,0">
-                                                    <TextBlock Text="IMG_0481.PNG"
-                                                               FontFamily="Inter"
-                                                               FontSize="9"
-                                                               FontWeight="SemiBold"
-                                                               Foreground="#334155"/>
-                                                    <TextBlock Text="2.8 MB"
-                                                               FontFamily="Inter"
-                                                               FontSize="8"
-                                                               Foreground="#64748B"
-                                                               Margin="0,3,0,0"/>
-                                                    <TextBlock Text="10:15  ✓✓"
-                                                               FontFamily="Inter"
-                                                               FontSize="8"
-                                                               Foreground="#94A3B8"
-                                                               Margin="0,3,0,0"/>
-                                                </StackPanel>
-
-                                                <TextBlock Grid.Column="2"
-                                                           Text="⇩"
-                                                           FontSize="15"
-                                                           Foreground="#211B70"
-                                                           VerticalAlignment="Center"/>
-                                            </Grid>
-                                        </Border>
-                                    </Grid>
-
-                                    <!-- OTHER MESSAGE 1 -->
-                                    <Border Background="White"
-                                            CornerRadius="9"
-                                            Padding="11,9"
-                                            HorizontalAlignment="Left"
-                                            MaxWidth="340"
-                                            Margin="0,0,0,10">
-                                        <StackPanel>
-                                            <TextBlock Text="Martha Craig · Chào buổi sáng!"
-                                                       FontFamily="Inter"
-                                                       FontSize="10"
-                                                       FontWeight="SemiBold"
-                                                       Foreground="#334155"
-                                                       Margin="0,0,0,3"/>
-                                            <TextBlock Text="Bạn biết bây giờ là mấy giờ không?"
-                                                       Style="{StaticResource ChatMessageTextStyle}"/>
-                                            <TextBlock Text="11:40"
-                                                       FontFamily="Inter"
-                                                       FontSize="8"
-                                                       Foreground="#94A3B8"
-                                                       Margin="0,4,0,0"/>
-                                        </StackPanel>
-                                    </Border>
-
-                                    <!-- MY MESSAGE 3 -->
-                                    <Border Background="#EEEDFA"
-                                            CornerRadius="10"
-                                            Padding="12,9"
-                                            HorizontalAlignment="Right"
-                                            MaxWidth="340"
-                                            Margin="0,0,0,10">
-                                        <StackPanel>
-                                            <TextBlock Text="Ồ Tokyo đang là buổi sáng 😊"
-                                                       Style="{StaticResource ChatMessageTextStyle}"/>
-                                            <TextBlock Text="11:43  ✓✓"
-                                                       FontFamily="Inter"
-                                                       FontSize="8"
-                                                       Foreground="#94A3B8"
-                                                       HorizontalAlignment="Right"
-                                                       Margin="0,4,0,0"/>
-                                        </StackPanel>
-                                    </Border>
-
-                                    <!-- OTHER MESSAGE 2 -->
-                                    <Border Background="White"
-                                            CornerRadius="9"
-                                            Padding="11,9"
-                                            HorizontalAlignment="Left"
-                                            MaxWidth="300"
-                                            Margin="0,0,0,10">
-                                        <StackPanel>
-                                            <TextBlock Text="Món ăn phổ biến nhất ở Nhật Bản là gì?"
-                                                       Style="{StaticResource ChatMessageTextStyle}"/>
-                                            <TextBlock Text="11:45"
-                                                       FontFamily="Inter"
-                                                       FontSize="8"
-                                                       Foreground="#94A3B8"
-                                                       Margin="0,4,0,0"/>
-                                        </StackPanel>
-                                    </Border>
-
-                                    <!-- OTHER MESSAGE 3 -->
-                                    <Border Background="White"
-                                            CornerRadius="9"
-                                            Padding="11,9"
-                                            HorizontalAlignment="Left"
-                                            MaxWidth="230"
-                                            Margin="0,0,0,10">
-                                        <StackPanel>
-                                            <TextBlock Text="Bạn có thích không?"
-                                                       Style="{StaticResource ChatMessageTextStyle}"/>
-                                            <TextBlock Text="11:45"
-                                                       FontFamily="Inter"
-                                                       FontSize="8"
-                                                       Foreground="#94A3B8"
-                                                       Margin="0,4,0,0"/>
-                                        </StackPanel>
-                                    </Border>
-
-                                    <!-- MY MESSAGE 4 -->
-                                    <Border Background="#EEEDFA"
-                                            CornerRadius="10"
-                                            Padding="12,9"
-                                            HorizontalAlignment="Right"
-                                            MaxWidth="340"
-                                            Margin="0,0,0,10">
-                                        <StackPanel>
-                                            <TextBlock Text="Tôi nghĩ hai món đúng đấy!"
-                                                       Style="{StaticResource ChatMessageTextStyle}"/>
-                                            <TextBlock Text="11:50  ✓✓"
-                                                       FontFamily="Inter"
-                                                       FontSize="8"
-                                                       Foreground="#94A3B8"
-                                                       HorizontalAlignment="Right"
-                                                       Margin="0,4,0,0"/>
-                                        </StackPanel>
-                                    </Border>
-
-                                    <!-- IMAGE MESSAGE ROW 2 -->
-                                    <Grid Margin="0,0,0,0">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="*"/>
-                                        </Grid.ColumnDefinitions>
-
-                                        <!-- IMAGE 3 -->
-                                        <Border Grid.Column="0"
-                                                Background="#EEEDFA"
-                                                CornerRadius="9"
-                                                Padding="8"
-                                                HorizontalAlignment="Left"
-                                                Width="180">
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="48"/>
-                                                    <ColumnDefinition Width="*"/>
-                                                    <ColumnDefinition Width="18"/>
-                                                </Grid.ColumnDefinitions>
-
-                                                <Border Width="44"
-                                                        Height="44"
-                                                        Background="#E7E0D4"
-                                                        CornerRadius="6">
-                                                    <TextBlock Text="▧"
-                                                               FontSize="20"
-                                                               Foreground="#64748B"
-                                                               HorizontalAlignment="Center"
-                                                               VerticalAlignment="Center"/>
-                                                </Border>
-
-                                                <StackPanel Grid.Column="1"
-                                                            VerticalAlignment="Center"
-                                                            Margin="7,0,0,0">
-                                                    <TextBlock Text="IMG_0483.PNG"
-                                                               FontFamily="Inter"
-                                                               FontSize="9"
-                                                               FontWeight="SemiBold"
-                                                               Foreground="#334155"/>
-                                                    <TextBlock Text="2.8 MB"
-                                                               FontFamily="Inter"
-                                                               FontSize="8"
-                                                               Foreground="#64748B"
-                                                               Margin="0,3,0,0"/>
-                                                    <TextBlock Text="11:51  ✓✓"
-                                                               FontFamily="Inter"
-                                                               FontSize="8"
-                                                               Foreground="#94A3B8"
-                                                               Margin="0,3,0,0"/>
-                                                </StackPanel>
-
-                                                <TextBlock Grid.Column="2"
-                                                           Text="⇩"
-                                                           FontSize="15"
-                                                           Foreground="#211B70"
-                                                           VerticalAlignment="Center"/>
-                                            </Grid>
-                                        </Border>
-
-                                        <!-- IMAGE 4 -->
-                                        <Border Grid.Column="1"
-                                                Background="#EEEDFA"
-                                                CornerRadius="9"
-                                                Padding="8"
-                                                HorizontalAlignment="Right"
-                                                Width="180">
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="48"/>
-                                                    <ColumnDefinition Width="*"/>
-                                                    <ColumnDefinition Width="18"/>
-                                                </Grid.ColumnDefinitions>
-
-                                                <Border Width="44"
-                                                        Height="44"
-                                                        Background="#E0E8DA"
-                                                        CornerRadius="6">
-                                                    <TextBlock Text="▧"
-                                                               FontSize="20"
-                                                               Foreground="#64748B"
-                                                               HorizontalAlignment="Center"
-                                                               VerticalAlignment="Center"/>
-                                                </Border>
-
-                                                <StackPanel Grid.Column="1"
-                                                            VerticalAlignment="Center"
-                                                            Margin="7,0,0,0">
-                                                    <TextBlock Text="IMG_0484.PNG"
-                                                               FontFamily="Inter"
-                                                               FontSize="9"
-                                                               FontWeight="SemiBold"
-                                                               Foreground="#334155"/>
-                                                    <TextBlock Text="2.6 MB"
-                                                               FontFamily="Inter"
-                                                               FontSize="8"
-                                                               Foreground="#64748B"
-                                                               Margin="0,3,0,0"/>
-                                                    <TextBlock Text="11:55  ✓✓"
-                                                               FontFamily="Inter"
-                                                               FontSize="8"
-                                                               Foreground="#94A3B8"
-                                                               Margin="0,3,0,0"/>
-                                                </StackPanel>
-
-                                                <TextBlock Grid.Column="2"
-                                                           Text="⇩"
-                                                           FontSize="15"
-                                                           Foreground="#211B70"
-                                                           VerticalAlignment="Center"/>
-                                            </Grid>
-                                        </Border>
-                                    </Grid>
-                                </StackPanel>
-                            </ScrollViewer>
-
-                            <!-- MESSAGE COMPOSER -->
-                            <Border Grid.Row="2"
-                                    Background="White"
-                                    BorderBrush="#E2E8F0"
-                                    BorderThickness="0,1,0,0"
-                                    Padding="10,7">
-
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="28"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="28"/>
-                                        <ColumnDefinition Width="28"/>
-                                        <ColumnDefinition Width="52"/>
-                                    </Grid.ColumnDefinitions>
-
-                                    <Button Grid.Column="0"
-                                            Content="♧"
-                                            Style="{StaticResource ChatActionButtonStyle}"/>
-
-                                    <Border Grid.Column="1"
-                                            BorderBrush="#E2E8F0"
-                                            BorderThickness="1"
-                                            CornerRadius="8"
-                                            Margin="4,0"
-                                            VerticalAlignment="Center"
-                                            Height="34">
-
-                                        <TextBox Style="{StaticResource SearchTextBoxStyle}"
-                                                 Text="Tin nhắn"
-                                                 Padding="10,0"/>
-                                    </Border>
-
-                                    <Button Grid.Column="2"
-                                            Content="☺"
-                                            Style="{StaticResource ChatActionButtonStyle}"/>
-
-                                    <Button Grid.Column="3"
-                                            Content="♬"
-                                            Style="{StaticResource ChatActionButtonStyle}"/>
-
-                                    <Button Grid.Column="4"
-                                            Content="Gửi"
-                                            Style="{StaticResource PrimaryButtonStyle}"
-                                            Height="34"
-                                            Margin="3,0,0,0"/>
-                                </Grid>
-                            </Border>
+                            <StackPanel Grid.Row="2" Margin="12">
+                                <TextBlock x:Name="Notice" Foreground="#A13422" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                <DockPanel>
+                                    <Button x:Name="SendButton" DockPanel.Dock="Right" Content="Gửi" Width="78"
+                                            Style="{StaticResource PrimaryButtonStyle}" Click="Send_Click" IsEnabled="False"/>
+                                    <TextBox x:Name="Composer" Padding="10,5" Margin="0,0,8,0" MaxLength="4096"
+                                             VerticalContentAlignment="Center" IsEnabled="False" KeyDown="Composer_KeyDown"/>
+                                </DockPanel>
+                            </StackPanel>
                         </Grid>
                     </Grid>
                 </Border>
