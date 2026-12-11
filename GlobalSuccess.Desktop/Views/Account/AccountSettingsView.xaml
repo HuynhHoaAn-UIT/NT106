@@ -776,6 +776,43 @@
                                             Click="BtnSave_Click"/>
                                 </StackPanel>
                             </Grid>
+
+                            <!-- [Task 30.4] KHU VỰC XÓA TÀI KHOẢN -->
+                            <Border Height="1"
+                                    Background="#FECACA"
+                                    Margin="0,14,0,12"/>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Xóa tài khoản"
+                                               FontFamily="Inter"
+                                               FontSize="10"
+                                               FontWeight="SemiBold"
+                                               Foreground="#DC2626"/>
+                                    <TextBlock Text="Tài khoản sẽ bị vô hiệu hóa, thu hồi JWT và đóng kết nối Socket."
+                                               FontFamily="Inter"
+                                               FontSize="9"
+                                               Foreground="#94A3B8"/>
+                                </StackPanel>
+
+                                <Button Grid.Column="1"
+                                        Content="Xóa tài khoản"
+                                        Background="#DC2626"
+                                        Foreground="White"
+                                        BorderThickness="0"
+                                        FontFamily="Inter"
+                                        FontSize="10"
+                                        FontWeight="SemiBold"
+                                        Cursor="Hand"
+                                        Padding="14,0"
+                                        Height="34"
+                                        Click="BtnDeleteAccount_Click"/>
+                            </Grid>
                         </StackPanel>
                     </Border>
                 </StackPanel>
