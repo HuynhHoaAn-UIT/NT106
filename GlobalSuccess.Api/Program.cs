@@ -2,6 +2,9 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
+using System.Security.Claims;
+using Dapper;
+using MySqlConnector;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,6 +17,7 @@ var secretKeyStr = jwtSettings["SecretKey"] ?? "DayLaKhoaBiMatRatDaiVaBaoMatCuaN
 var secretKey = Encoding.UTF8.GetBytes(secretKeyStr);
 var issuer = jwtSettings["Issuer"] ?? "GlobalSuccessBackend";
 var audience = jwtSettings["Audience"] ?? "GlobalSuccessDesktopClient";
+var connStr = builder.Configuration.GetConnectionString("DefaultConnection");
 
 // 2. Cau hinh JWT Authentication
 builder.Services.AddAuthentication(options =>
@@ -38,6 +42,26 @@ builder.Services.AddAuthentication(options =>
 
         ValidateLifetime = true,
         ClockSkew = TimeSpan.Zero
+    };
+    //task 30.2 Vô hiệu hóa jwt nếu tài khoản không còn trạng thái active
+    options.Events = new JwtBearerEvents
+    {
+        OnTokenValidated = async context =>
+        {
+            // Lấy user_id từ Claims của jwt đang gửi lên
+            var userId = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!long.TryParse(userId, out var id))
+            {
+                context.Fail("Token không hợp lệ.");
+                return;
+            }
+            using var connection = new MySqlConnection(connStr);
+            bool isActive = await connection.ExecuteScalarAsync<int>(
+                "SELECT COUNT(1) FROM Users WHERE user_id = @id AND status = 'ACTIVE'",
+                new { id }) > 0;
+            if (!isActive)
+                context.Fail("Tài khoản đã bị xóa hoặc vô hiệu hóa.");
+        }
     };
 });
 
