@@ -10,8 +10,21 @@ internal sealed class SocketClient : IDisposable
     private const int MaxFrameBytes = 1024 * 1024;
     private readonly TcpClient socket = new();
 
-    public Task ConnectAsync(CancellationToken cancellationToken) =>
-        socket.ConnectAsync("127.0.0.1", 8085, cancellationToken).AsTask();
+    //Task 30.3 Giữ kết nối Socket hiện tại để có thể đóng từ bất kỳ màn hình nào
+    private static SocketClient? _current;
+
+    public async Task ConnectAsync(CancellationToken cancellationToken)
+    {
+        await socket.ConnectAsync("127.0.0.1", 8085, cancellationToken);
+        _current = this;
+    }
+
+    //Task 30.3 Đóng kết nối Socket đang mở (gọi khi xóa tài khoản hoặc đăng xuất)
+    public static void CloseCurrent()
+    {
+        _current?.Dispose();
+        _current = null;
+    }
 
     public async Task SendAsync(string type, string requestId, object body, CancellationToken cancellationToken)
     {
@@ -40,5 +53,9 @@ internal sealed class SocketClient : IDisposable
         return JsonDocument.Parse(json);
     }
 
-    public void Dispose() => socket.Dispose();
+    public void Dispose()
+    {
+        _current = null;
+        socket.Dispose();
+    }
 }

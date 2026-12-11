@@ -46,10 +46,10 @@ namespace GlobalSuccess.Api.Controllers
             // Băm mật khẩu bằng BCrypt
             string passwordHash = BCrypt.Net.BCrypt.HashPassword(request.Password);
 
-            // Thêm người dùng mới vào bảng Users
+            // Thêm người dùng mới vào bảng Users (mặc định status = 'ACTIVE')
             string insertSql = @"
-                INSERT INTO Users (email, password_hash, full_name, created_at)
-                VALUES (@Email, @PasswordHash, @FullName, NOW());
+                INSERT INTO Users (email, password_hash, full_name, status, created_at)
+                VALUES (@Email, @PasswordHash, @FullName, 'ACTIVE', NOW());
                 SELECT LAST_INSERT_ID();";
 
             long newUserId = await connection.ExecuteScalarAsync<long>(insertSql, new
@@ -71,12 +71,17 @@ namespace GlobalSuccess.Api.Controllers
             using var connection = new MySqlConnection(_connectionString);
             await connection.OpenAsync();
 
-            // Tìm user theo Email trong MySQL Azure
-            string querySql = "SELECT user_id, email, password_hash, full_name FROM Users WHERE email = @Email LIMIT 1";
+            // Tìm user theo Email trong MySQL Azure (lấy thêm cột status cho Task 30.1)
+            string querySql = "SELECT user_id, email, password_hash, full_name, status FROM Users WHERE email = @Email LIMIT 1";
             var user = await connection.QuerySingleOrDefaultAsync<dynamic>(querySql, new { request.Email });
 
             if (user == null)
                 return Unauthorized("Email hoặc Mật khẩu không chính xác.");
+
+            // [Task 30.1] Chặn đăng nhập nếu tài khoản đã bị xóa hoặc vô hiệu hóa
+            string accountStatus = (string?)user.status ?? "ACTIVE";
+            if (!string.Equals(accountStatus, "ACTIVE", StringComparison.OrdinalIgnoreCase))
+                return Unauthorized("Tài khoản này đã bị xóa hoặc vô hiệu hóa.");
 
             // So khớp mật khẩu với chuỗi hash trong database
             bool isPasswordCorrect = BCrypt.Net.BCrypt.Verify(request.Password, (string)user.password_hash);
@@ -112,8 +117,8 @@ namespace GlobalSuccess.Api.Controllers
             using var connection = new MySqlConnection(_connectionString);
             await connection.OpenAsync();
 
-            // Kiểm tra email có trong bảng Users chưa
-            string checkSql = "SELECT COUNT(1) FROM Users WHERE email = @Email";
+            // Kiểm tra email có trong bảng Users và đang ở trạng thái ACTIVE chưa ([Task 30.1])
+            string checkSql = "SELECT COUNT(1) FROM Users WHERE email = @Email AND status = 'ACTIVE'";
             int exists = await connection.ExecuteScalarAsync<int>(checkSql, new { request.Email });
             if (exists == 0)
                 return NotFound("Email này chưa được đăng ký trong hệ thống.");
@@ -205,8 +210,8 @@ namespace GlobalSuccess.Api.Controllers
             using var connection = new MySqlConnection(_connectionString);
             await connection.OpenAsync();
 
-            // Cập nhật mật khẩu mới vào bảng Users trên Azure
-            string updateSql = "UPDATE Users SET password_hash = @PasswordHash WHERE email = @Email";
+            // Cập nhật mật khẩu mới vào bảng Users trên Azure (chỉ áp dụng cho tài khoản ACTIVE - [Task 30.1])
+            string updateSql = "UPDATE Users SET password_hash = @PasswordHash WHERE email = @Email AND status = 'ACTIVE'";
             await connection.ExecuteAsync(updateSql, new { PasswordHash = passwordHash, Email = request.Email.Trim() });
 
             // Xóa mã OTP đi sau khi đổi thành công để không bị dùng lại

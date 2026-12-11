@@ -192,6 +192,40 @@ namespace GlobalSuccess.Desktop.Views.Account
             MainWindow.Instance?.NavigateTo(new AccountView());
         }
 
+        //Task 30.4 Xử lý xóa tài khoản: xác nhận -> gọi API -> dọn JWT & đóng Socket -> về màn hình đăng nhập
+        private async void BtnDeleteAccount_Click(object sender, RoutedEventArgs e)
+        {
+            var confirm = MessageBox.Show(
+                "Bạn có chắc chắn muốn xóa tài khoản?\nTài khoản sẽ bị vô hiệu hóa và không thể đăng nhập lại.",
+                "Xác nhận xóa tài khoản",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+
+            if (confirm != MessageBoxResult.Yes)
+                return;
+
+            try
+            {
+                var response = await ApiClient.Http.DeleteAsync("api/user/account");
+
+                if (response.IsSuccessStatusCode)
+                {
+                    ApiClient.EndSession(); // Xóa JWT + đóng kết nối Socket (Task 30.3)
+                    MessageBox.Show("Xóa tài khoản thành công.", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Information);
+                    MainWindow.Instance?.NavigateTo(new Authentication.SignInView());
+                }
+                else
+                {
+                    string errorMsg = await response.Content.ReadAsStringAsync();
+                    MessageBox.Show($"Xóa tài khoản thất bại: {errorMsg}", "Lỗi", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Không thể kết nối đến máy chủ: {ex.Message}", "Lỗi mạng", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
         private void BtnAccount_Click(object sender, RoutedEventArgs e)
         {
             MainWindow.Instance?.NavigateTo(new AccountView());
