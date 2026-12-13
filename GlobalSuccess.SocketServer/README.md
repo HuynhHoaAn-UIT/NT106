@@ -26,7 +26,7 @@ API cần cấu hình MySQL và Azure Email riêng. Nếu API đã đổi issuer
 
 ## Giao thức cho Desktop
 
-Desktop hiện chỉ gửi CHAT_JOIN và CHAT_SEND vào phòng chung local-demo. Mọi thành viên trong phòng đều thấy nội dung đó. Để nhắn riêng, mỗi bên phải gửi AUTH sau khi kết nối hoặc kết nối lại và đợi AUTH_RESULT trước khi gửi PRIVATE_MESSAGE. Khi JWT hết hạn, xác thực lại bằng token mới.
+Desktop dùng AUTH và PRIVATE_MESSAGE. Socket Server cần API đang chạy tại cổng 5116 để kiểm tra phiên của người gửi và người nhận.
 
 Mỗi gói tin gồm 4 byte độ dài big-endian và JSON UTF-8, gửi đến 127.0.0.1 cổng 8085. Ví dụ hai gói riêng biệt từ A đến server, với B có mã tài khoản 2.
 

@@ -9,12 +9,32 @@ using static ChatRouter;
 // Phiên riêng chỉ tồn tại trên kết nối đã xác thực. Phòng CHAT_JOIN vẫn hoạt động độc lập.
 internal sealed class PrivateChat
 {
-    private sealed record Session(long Id, DateTime Expires);
+    private sealed record Session(long Id, DateTime Expires, string Token);
+    private readonly Func<string, Task<bool>> active;
+    private static readonly HttpClient api = new(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false })
+        { Timeout = TimeSpan.FromSeconds(4) };
+
+    private static async Task<bool> CheckApiAsync(string token)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "http://127.0.0.1:5116/api/auth/profile");
+        request.Headers.Authorization = new("Bearer", token);
+        try
+        {
+            using var response = await api.SendAsync(request);
+            return response.IsSuccessStatusCode;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
     private readonly Dictionary<ChatClient, Session> sessions = new();
     private readonly TokenValidationParameters? validation;
 
-    internal PrivateChat(string? secret, string issuer, string audience)
+    internal PrivateChat(string? secret, string issuer, string audience, Func<string, Task<bool>> check)
     {
+        active = check;
         if (string.IsNullOrWhiteSpace(secret) || Encoding.UTF8.GetByteCount(secret) < 32)
         {
             Console.WriteLine("Private chat disabled: set JwtSettings__SecretKey (at least 32 UTF-8 bytes).");
@@ -35,7 +55,7 @@ internal sealed class PrivateChat
     public static PrivateChat FromEnvironment() => new(
         Environment.GetEnvironmentVariable("JwtSettings__SecretKey"),
         Environment.GetEnvironmentVariable("JwtSettings__Issuer") ?? "GlobalSuccessBackend",
-        Environment.GetEnvironmentVariable("JwtSettings__Audience") ?? "GlobalSuccessDesktopClient");
+        Environment.GetEnvironmentVariable("JwtSettings__Audience") ?? "GlobalSuccessDesktopClient", CheckApiAsync);
 
     public void Leave(ChatClient client)
     {
@@ -45,7 +65,7 @@ internal sealed class PrivateChat
     private static void Error(ChatClient client, string requestId, string code, string message) =>
         client.Send(Frame("ERROR", requestId, new { code, message }));
 
-    public void Authenticate(ChatClient client, string requestId, JsonElement body)
+    public async Task AuthenticateAsync(ChatClient client, string requestId, JsonElement body)
     {
         Leave(client);
         if (validation is null)
@@ -62,12 +82,12 @@ internal sealed class PrivateChat
                 var handler = new JwtSecurityTokenHandler { MapInboundClaims = false };
                 var principal = handler.ValidateToken(token, validation, out var validated);
                 var id = principal.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-                if (long.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out long userId) && userId > 0)
+                if (long.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out long userId) && userId > 0 && await active(token))
                 {
                     lock (sessions)
                     {
                         if (client.Send(Frame("AUTH_RESULT", requestId, new { userId })))
-                            sessions[client] = new Session(userId, validated.ValidTo);
+                            sessions[client] = new Session(userId, validated.ValidTo, token);
                     }
                     return;
                 }
@@ -80,37 +100,51 @@ internal sealed class PrivateChat
         Error(client, requestId, "INVALID_TOKEN", "Invalid or expired token.");
     }
 
-    public void Deliver(ChatClient client, string requestId, JsonElement body)
+    public async Task DeliverAsync(ChatClient client, string requestId, JsonElement body)
     {
         long receiverId = body.GetProperty("receiverId").GetInt64();
         string? text = body.GetProperty("text").GetString();
         if (receiverId <= 0 || string.IsNullOrWhiteSpace(text) || text.Length > 4096)
             throw new FormatException();
 
+        // Snapshot under the lock. Never wait for HTTP while holding it.
+        Session? sender;
+        KeyValuePair<ChatClient, Session>[] peers;
+        lock (sessions)
+        {
+            sessions.TryGetValue(client, out sender);
+            peers = sessions.Where(x => x.Value.Id == receiverId && x.Value.Expires > DateTime.UtcNow).ToArray();
+        }
+        if (sender == null || sender.Expires <= DateTime.UtcNow || !await active(sender.Token))
+        {
+            Leave(client);
+            Error(client, requestId, "AUTH_REQUIRED", "Authenticate first.");
+            return;
+        }
+        long senderId = sender.Id;
+        if (receiverId == senderId)
+        {
+            Error(client, requestId, "INVALID_RECEIVER", "Choose another account.");
+            return;
+        }
+
+        var allowed = await Task.WhenAll(peers.Select(x => active(x.Value.Token)));
         lock (sessions)
         {
             var now = DateTime.UtcNow;
-            if (!sessions.TryGetValue(client, out var sender) || sender.Expires <= now)
+            if (sender.Expires <= now || !ReferenceEquals(sessions.GetValueOrDefault(client), sender))
             {
-                sessions.Remove(client);
                 Error(client, requestId, "AUTH_REQUIRED", "Authenticate first.");
                 return;
             }
-
-            long senderId = sender.Id;
-            if (receiverId == senderId)
-            {
-                Error(client, requestId, "INVALID_RECEIVER", "Choose another account.");
-                return;
-            }
-
-            // Chỉ gửi đến các phiên còn hạn của người nhận. Không tin senderId do client gửi.
             byte[] message = Frame("PRIVATE_MESSAGE", requestId, new { senderId, receiverId, text, sentAtUtc = now });
             bool queued = false;
-            foreach (var (peer, session) in sessions)
-                if (session.Id == receiverId && session.Expires > now)
+            for (int i = 0; i < peers.Length; i++)
+            {
+                var (peer, session) = peers[i];
+                if (allowed[i] && session.Expires > now && ReferenceEquals(sessions.GetValueOrDefault(peer), session))
                     queued |= peer.Send(message);
-
+            }
             if (queued) client.Send(message);
             else Error(client, requestId, "USER_OFFLINE", "Recipient is unavailable.");
         }

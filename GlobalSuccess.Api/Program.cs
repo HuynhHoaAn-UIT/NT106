@@ -13,7 +13,10 @@ builder.WebHost.UseUrls("http://localhost:5116");
 
 // 1. Doc cau hinh tu appsettings.json
 var jwtSettings = builder.Configuration.GetSection("JwtSettings");
-var secretKeyStr = jwtSettings["SecretKey"] ?? "DayLaKhoaBiMatRatDaiVaBaoMatCuaNhomNT106KhongDuocTietLo123456!";
+var secretKeyStr = jwtSettings["SecretKey"];
+if (string.IsNullOrWhiteSpace(secretKeyStr) || Encoding.UTF8.GetByteCount(secretKeyStr) < 32 ||
+    string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("DefaultConnection")))
+    throw new InvalidOperationException("Run Start-Local.ps1 or set JwtSettings__SecretKey (32+ bytes) and ConnectionStrings__DefaultConnection.");
 var secretKey = Encoding.UTF8.GetBytes(secretKeyStr);
 var issuer = jwtSettings["Issuer"] ?? "GlobalSuccessBackend";
 var audience = jwtSettings["Audience"] ?? "GlobalSuccessDesktopClient";
@@ -50,15 +53,16 @@ builder.Services.AddAuthentication(options =>
         {
             // Lấy user_id từ Claims của jwt đang gửi lên
             var userId = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (!long.TryParse(userId, out var id))
+            if (!long.TryParse(userId, out var id) ||
+                !long.TryParse(context.Principal?.FindFirstValue("auth_version"), out var version))
             {
                 context.Fail("Token không hợp lệ.");
                 return;
             }
             using var connection = new MySqlConnection(connStr);
             bool isActive = await connection.ExecuteScalarAsync<int>(
-                "SELECT COUNT(1) FROM Users WHERE user_id = @id AND status = 'ACTIVE'",
-                new { id }) > 0;
+                "SELECT COUNT(1) FROM Users WHERE user_id = @id AND status = 'ACTIVE' AND auth_version = @version",
+                new { id, version }) > 0;
             if (!isActive)
                 context.Fail("Tài khoản đã bị xóa hoặc vô hiệu hóa.");
         }
@@ -69,6 +73,8 @@ builder.Services.AddAuthorization();
 builder.Services.AddControllers();
 builder.Services.AddScoped<JwtTokenService>();
 builder.Services.AddScoped<EmailService>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<OtpStore>();
 
 var wwwroot = Path.Combine(builder.Environment.ContentRootPath, "wwwroot");
 if (!Directory.Exists(wwwroot))

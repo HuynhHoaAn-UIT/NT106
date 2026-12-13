@@ -110,13 +110,13 @@ internal sealed class ChatRouter(PrivateChat direct)
 
             if (type == "AUTH")
             {
-                direct.Authenticate(client, requestId, body);
+                await direct.AuthenticateAsync(client, requestId, body);
                 return;
             }
 
             if (type == "PRIVATE_MESSAGE")
             {
-                direct.Deliver(client, requestId, body);
+                await direct.DeliverAsync(client, requestId, body);
                 return;
             }
 

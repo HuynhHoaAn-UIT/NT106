@@ -14,7 +14,7 @@ namespace GlobalSuccess.Api.Services
             _config = config;
         }
 
-        public string CreateToken(long userId, string email, string fullName)
+        public string CreateToken(long userId, string email, string fullName, long version)
         {
             var jwtSettings = _config.GetSection("JwtSettings");
             var secretKey = jwtSettings["SecretKey"]
@@ -27,6 +27,7 @@ namespace GlobalSuccess.Api.Services
             var claims = new[]
             {
                 new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
+                new Claim("auth_version", version.ToString()),
                 new Claim(ClaimTypes.Email, email),
                 new Claim(ClaimTypes.Name, fullName),
                 new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())

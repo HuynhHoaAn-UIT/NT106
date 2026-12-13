@@ -15,7 +15,7 @@ internal static class PrivateChatTest
         using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(15));
         var ct = stop.Token;
         string secret = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
-        var router = new ChatRouter(new PrivateChat(secret, "test", "desktop"));
+        var router = new ChatRouter(new PrivateChat(secret, "test", "desktop", _ => Task.FromResult(true)));
         var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         var workers = new List<Task>();
