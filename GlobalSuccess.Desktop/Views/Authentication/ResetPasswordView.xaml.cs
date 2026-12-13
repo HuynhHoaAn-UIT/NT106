@@ -9,7 +9,6 @@ namespace GlobalSuccess.Desktop.Views.Authentication
 {
     public partial class ResetPasswordView : UserControl
     {
-        private readonly bool _restore;
         private string _email = string.Empty;
         private string _otp = string.Empty;
 
@@ -38,11 +37,10 @@ namespace GlobalSuccess.Desktop.Views.Authentication
             };
         }
 
-        public ResetPasswordView(string email, string otp, bool restore = false) : this()
+        public ResetPasswordView(string email, string otp) : this()
         {
             _email = email;
             _otp = otp;
-            _restore = restore;
         }
         // BẬT / TẮT HIỂN THỊ MẬT KHẨU MỚI
         private void IconToggleNewPassword_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -122,7 +120,7 @@ namespace GlobalSuccess.Desktop.Views.Authentication
             try
             {
                 // Gửi mật khẩu mới lên Server để lưu vào MySQL
-                var response = await ApiClient.Http.PostAsJsonAsync(_restore ? "api/auth/restore/confirm" : "api/auth/reset-password", new
+                var response = await ApiClient.Http.PostAsJsonAsync("api/auth/reset-password", new
                 {
                     Email = _email,
                     Otp = _otp,
@@ -131,12 +129,7 @@ namespace GlobalSuccess.Desktop.Views.Authentication
 
                 if (response.IsSuccessStatusCode)
                 {
-                    if (_restore)
-                    {
-                        MessageBox.Show("Đã khôi phục tài khoản. Hãy đăng nhập bằng mật khẩu mới.");
-                        MainWindow.Instance?.NavigateTo(new SignInView());
-                    }
-                    else MainWindow.Instance?.NavigateTo(new PasswordResetSuccessView());
+                    MainWindow.Instance?.NavigateTo(new PasswordResetSuccessView());
                 }
                 else
                 {

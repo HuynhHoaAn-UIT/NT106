@@ -8,7 +8,6 @@ namespace GlobalSuccess.Desktop.Views.Authentication
     public partial class VerifyOtpView : UserControl
     {
         // Biến lưu email được truyền sang từ màn hình trước
-        private readonly bool _restore;
         private string _email = string.Empty;
 
         public VerifyOtpView()
@@ -17,9 +16,8 @@ namespace GlobalSuccess.Desktop.Views.Authentication
         }
 
         // HÀM TẠO NHẬN THAM SỐ EMAIL (Sẽ xóa lỗi đỏ ở ForgotPasswordView)
-        public VerifyOtpView(string email, bool restore = false) : this()
+        public VerifyOtpView(string email) : this()
         {
-            _restore = restore;
             _email = email;
             txtDisplayEmail.Text = email; // Hiển thị email lên giao diện
         }
@@ -48,7 +46,7 @@ namespace GlobalSuccess.Desktop.Views.Authentication
                 if (response.IsSuccessStatusCode)
                 {
                     // Mã đúng! Chuyển sang màn hình Đặt lại mật khẩu mới
-                    MainWindow.Instance?.NavigateTo(new ResetPasswordView(_email, otp, _restore));
+                    MainWindow.Instance?.NavigateTo(new ResetPasswordView(_email, otp));
                 }
                 else
                 {
@@ -67,12 +65,11 @@ namespace GlobalSuccess.Desktop.Views.Authentication
         {
             try
             {
-                var response = await ApiClient.Http.PostAsJsonAsync(_restore ? "api/auth/restore/request" : "api/auth/forgot-password", new { Email = _email });
+                var response = await ApiClient.Http.PostAsJsonAsync("api/auth/forgot-password", new { Email = _email });
                 if (response.IsSuccessStatusCode)
                 {
-                    MessageBox.Show("Đã gửi mã OTP mới!\n(Kiểm tra hộp thư của bạn)", "Thành công", MessageBoxButton.OK, MessageBoxImage.Information);
+                    MessageBox.Show("Đã gửi mã OTP mới!\n(Kiểm tra màn hình Console Server để lấy mã)", "Thành công", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
-                else MessageBox.Show(await response.Content.ReadAsStringAsync());
             }
             catch (Exception ex)
             {
@@ -83,8 +80,7 @@ namespace GlobalSuccess.Desktop.Views.Authentication
         // 3. Bấm "Đổi email" -> Quay về ForgotPasswordView
         private void BtnChangeEmail_Click(object sender, RoutedEventArgs e)
         {
-            if (_restore) MainWindow.Instance?.NavigateTo(new SignUpView());
-            else MainWindow.Instance?.NavigateTo(new ForgotPasswordView());
+            MainWindow.Instance?.NavigateTo(new ForgotPasswordView());
         }
 
         // 4. Bấm "Quay lại đăng nhập" -> Về SignInView

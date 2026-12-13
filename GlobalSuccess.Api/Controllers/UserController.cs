@@ -133,26 +133,59 @@ namespace GlobalSuccess.Api.Controllers
                 """, new { id = User.FindFirstValue(ClaimTypes.NameIdentifier) }));
         }
 
+        // 4. [Task 30.1] API XÓA TÀI KHOẢN (SOFT DELETE): DELETE /api/user/account
+        // Chức năng: Cập nhật trạng thái tài khoản thành 'DELETED' và ghi nhận thời gian xóa (deleted_at)
+        // thay vì xóa cứng dòng dữ liệu để bảo toàn toàn vẹn khóa ngoại (Ticket hỗ trợ, lịch sử hoạt động...).
         [HttpDelete("account")]
         public async Task<IActionResult> DeleteAccount([FromBody] DeleteAccountRequest? request = null)
         {
-            var id = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            var version = User.FindFirstValue("auth_version");
-            using var db = new MySqlConnection(_connectionString);
+            // Bước 1: Trích xuất UserId từ JWT Token của người dùng đang gửi request
+            var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrEmpty(userIdStr) || !long.TryParse(userIdStr, out long userId))
+                return Unauthorized("Token không hợp lệ hoặc không xác định được người dùng.");
+
+            using var connection = new MySqlConnection(_connectionString);
+            await connection.OpenAsync();
+
+            // Bước 2: Truy vấn thông tin hiện tại của tài khoản trong bảng Users
+            string checkSql = @"
+                SELECT user_id, password_hash, status
+                FROM Users
+                WHERE user_id = @UserId
+                LIMIT 1";
+            var user = await connection.QuerySingleOrDefaultAsync<dynamic>(checkSql, new { UserId = userId });
+
+            if (user == null)
+                return NotFound("Không tìm thấy tài khoản trong hệ thống.");
+
+            // Bước 3: Kiểm tra nếu tài khoản đã bị xóa trước đó thì không thực hiện lại
+            string currentStatus = (string?)user.status ?? "ACTIVE";
+            if (string.Equals(currentStatus, "DELETED", StringComparison.OrdinalIgnoreCase))
+                return BadRequest("Tài khoản này đã bị xóa trước đó.");
+
+            // Bước 4: (Tùy chọn) Nếu Client gửi kèm mật khẩu xác nhận thì đối chiếu BCrypt
             if (!string.IsNullOrWhiteSpace(request?.Password))
             {
-                var hash = await db.QuerySingleOrDefaultAsync<string>(
-                    "SELECT password_hash FROM Users WHERE user_id = @id", new { id });
-                if (hash == null || !BCrypt.Net.BCrypt.Verify(request.Password, hash))
+                bool isPasswordValid = BCrypt.Net.BCrypt.Verify(request.Password, (string)user.password_hash);
+                if (!isPasswordValid)
                     return Unauthorized("Mật khẩu xác nhận không chính xác.");
             }
-            var changed = await db.ExecuteAsync("""
-                UPDATE Users SET status = 'DELETED', deleted_at = NOW(), updated_at = NOW(),
-                    auth_version = auth_version + 1
-                WHERE user_id = @id AND status = 'ACTIVE' AND auth_version = @version
-                """, new { id, version });
-            if (changed != 1) return Unauthorized();
-            return Ok(new { message = "Đã xóa tài khoản." });
+
+            // Bước 5: Thực hiện Soft Delete - cập nhật status = 'DELETED' và deleted_at = NOW()
+            string deleteSql = @"
+                UPDATE Users
+                SET status = 'DELETED',
+                    deleted_at = NOW(),
+                    updated_at = NOW()
+                WHERE user_id = @UserId
+                  AND status <> 'DELETED'";
+
+            int rowsAffected = await connection.ExecuteAsync(deleteSql, new { UserId = userId });
+            if (rowsAffected == 0)
+                return NotFound("Không thể xóa tài khoản, vui lòng thử lại.");
+
+            // Ghi chú cho Task 30.2: Sau bước này sẽ bổ sung thu hồi Jti (JWT Blacklist) tại đây.
+            return Ok(new { message = "Tài khoản đã được xóa thành công." });
         }
     }
 

@@ -1,36 +1,31 @@
 using Azure;
 using Azure.Communication.Email;
-using MimeKit;
 
 namespace GlobalSuccess.Api.Services;
 
-public class EmailService(IConfiguration config, IWebHostEnvironment environment)
+public class EmailService
 {
-    public async Task SendOtpAsync(string recipient, string otp, bool restore)
+    private readonly IConfiguration _config;
+
+    public EmailService(IConfiguration config) => _config = config;
+
+    public async Task SendOtpAsync(string recipient, string otp)
     {
-        var action = restore ? "khôi phục tài khoản đã xóa" : "đặt lại mật khẩu";
-        var subject = $"GlobalSuccess - Xác minh yêu cầu {action}";
-        var body = $"Mã OTP để {action} là {otp}. Mã có hiệu lực trong 5 phút. Không chia sẻ mã này.";
+        // Login must work even if Azure Email is not configured on this machine.
+        var connectionString = _config["AzureEmail:ConnectionString"];
+        var sender = _config["AzureEmail:SenderAddress"];
+        if (string.IsNullOrWhiteSpace(connectionString) || string.IsNullOrWhiteSpace(sender))
+            throw new InvalidOperationException("Missing Azure Email settings");
 
-        if (environment.IsDevelopment() && config.GetValue<bool>("LocalMailpit"))
-        {
-            var message = new MimeMessage();
-            message.From.Add(new MailboxAddress("GlobalSuccess", "demo@localhost.test"));
-            message.To.Add(new MailboxAddress("", recipient));
-            message.Subject = subject;
-            message.Body = new TextPart("plain") { Text = body };
-            using var smtp = new MailKit.Net.Smtp.SmtpClient();
-            await smtp.ConnectAsync("127.0.0.1", 1025, MailKit.Security.SecureSocketOptions.None);
-            await smtp.SendAsync(message);
-            await smtp.DisconnectAsync(true);
-            return;
-        }
+        var client = new EmailClient(connectionString);
+        var operation = await client.SendAsync(
+            WaitUntil.Completed,
+            sender,
+            recipient,
+            "GlobalSuccess - Mã xác thực OTP",
+            $"Mã OTP của bạn là: {otp}. Mã có hiệu lực trong 5 phút.");
 
-        // Resolve Azure settings only when sending mail, so login works without Azure.
-        var client = new EmailClient(config["AzureEmail:ConnectionString"]);
-        var result = await client.SendAsync(WaitUntil.Completed, config["AzureEmail:SenderAddress"],
-            recipient, subject, body);
-        if (result.Value.Status != EmailSendStatus.Succeeded)
-            throw new InvalidOperationException("Email delivery failed");
+        if (!operation.HasCompleted)
+            throw new InvalidOperationException("Email operation incomplete");
     }
 }

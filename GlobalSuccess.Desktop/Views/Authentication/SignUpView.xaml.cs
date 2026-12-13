@@ -281,20 +281,6 @@ namespace GlobalSuccess.Desktop.Views.Authentication
                 var response = await ApiClient.Http.PostAsJsonAsync("api/auth/register",
                     new { FullName = fullName, Email = email, Password = password });
 
-                if (response.StatusCode == System.Net.HttpStatusCode.Conflict)
-                {
-                    if (MessageBox.Show("Email này thuộc tài khoản đã xóa. Gửi OTP để khôi phục hồ sơ cũ và đặt mật khẩu mới?",
-                        "Khôi phục tài khoản", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
-                        return;
-
-                    using var restore = await ApiClient.Http.PostAsJsonAsync("api/auth/restore/request", new { email });
-                    if (restore.IsSuccessStatusCode || restore.StatusCode == System.Net.HttpStatusCode.TooManyRequests)
-                        MainWindow.Instance?.NavigateTo(new VerifyOtpView(email, restore: true));
-                    else
-                        ShowError(txtErrorEmail, await restore.Content.ReadAsStringAsync());
-                    return;
-                }
-
                 if (response.IsSuccessStatusCode)
                 {
                     MainWindow.Instance?.NavigateTo(new SignInView());
