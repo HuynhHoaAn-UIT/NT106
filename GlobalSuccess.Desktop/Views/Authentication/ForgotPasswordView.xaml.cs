@@ -7,6 +7,18 @@ namespace GlobalSuccess.Desktop.Views.Authentication
 {
     public partial class ForgotPasswordView : UserControl
     {
+        private readonly bool _restore;
+
+        public ForgotPasswordView(bool restore, string email = "") : this()
+        {
+            _restore = restore;
+            txtEmail.Text = email;
+            if (!restore) return;
+            StepLabel.Text = "KHÔI PHỤC TÀI KHOẢN · BƯỚC 1/3";
+            FormTitle.Text = "Khôi phục tài khoản";
+            FormHint.Text = "Nhập email của tài khoản đã xóa. Sau khi xác minh OTP và đặt mật khẩu mới, bạn sẽ lấy lại hồ sơ cũ.";
+        }
+
         public ForgotPasswordView()
         {
             InitializeComponent();
@@ -32,15 +44,16 @@ namespace GlobalSuccess.Desktop.Views.Authentication
             try
             {
                 // Gửi yêu cầu lên Server để sinh mã OTP
-                var response = await ApiClient.Http.PostAsJsonAsync("api/auth/forgot-password", new { Email = email });
+                var response = await ApiClient.Http.PostAsJsonAsync(_restore ? "api/auth/restore/request" : "api/auth/forgot-password", new { Email = email });
 
-                if (response.IsSuccessStatusCode)
+                if (response.IsSuccessStatusCode || response.StatusCode == System.Net.HttpStatusCode.TooManyRequests)
                 {
                     // Chuyển sang màn hình xác thực OTP và gửi kèm email vừa nhập
-                    MainWindow.Instance?.NavigateTo(new VerifyOtpView(email));
+                    MainWindow.Instance?.NavigateTo(new VerifyOtpView(email, _restore));
 
-                    MessageBox.Show("Mã OTP đã được gửi!\n(Hãy kiểm tra hộp thư đến)",
-                                    "Thành công", MessageBoxButton.OK, MessageBoxImage.Information);
+                    MessageBox.Show(response.IsSuccessStatusCode
+                        ? "Mã OTP đã được gửi. Hãy kiểm tra hộp thư của bạn."
+                        : "Hãy dùng mã vừa gửi hoặc chờ 60 giây để gửi lại.");
                 }
                 else
                 {

@@ -1,7 +1,6 @@
 ﻿using Dapper;
 using GlobalSuccess.Api.Services;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.AspNetCore.Mvc;
 using MySqlConnector;
 
@@ -15,14 +14,14 @@ namespace GlobalSuccess.Api.Controllers
         private readonly JwtTokenService _jwtService;
         private readonly EmailService _emailService;
         private readonly string _connectionString;
-        // Danh sách lưu tạm các mã OTP trong RAM
-        private static List<OtpRecord> _otpList = new List<OtpRecord>();
+        private readonly OtpStore codes;
 
-        public AuthController(IConfiguration config, JwtTokenService jwtService, EmailService emailService)
+        public AuthController(IConfiguration config, JwtTokenService jwtService, EmailService emailService, OtpStore otpStore)
         {
             _config = config;
             _jwtService = jwtService;
             _emailService = emailService;
+            codes = otpStore;
             // Đọc chuỗi kết nối MySQL Azure từ appsettings.json
             _connectionString = _config.GetConnectionString("DefaultConnection")
                 ?? throw new InvalidOperationException("Chưa cấu hình ConnectionStrings:DefaultConnection trong appsettings.json");
@@ -38,9 +37,11 @@ namespace GlobalSuccess.Api.Controllers
             await connection.OpenAsync();
 
             // Kiểm tra email đã có trong bảng Users chưa
-            string checkSql = "SELECT COUNT(1) FROM Users WHERE email = @Email";
-            int exists = await connection.ExecuteScalarAsync<int>(checkSql, new { request.Email });
-            if (exists > 0)
+            string checkSql = "SELECT COALESCE(status, 'ACTIVE') FROM Users WHERE email = @Email LIMIT 1";
+            var status = await connection.ExecuteScalarAsync<string>(checkSql, new { Email = request.Email.Trim() });
+            if (string.Equals(status, "DELETED", StringComparison.OrdinalIgnoreCase))
+                return Conflict("Tài khoản đã xóa. Hãy xác minh email để khôi phục tài khoản cũ.");
+            if (status != null)
                 return BadRequest("Email này đã được sử dụng. Vui lòng chọn email khác.");
 
             // Băm mật khẩu bằng BCrypt
@@ -89,7 +90,7 @@ namespace GlobalSuccess.Api.Controllers
                 return Unauthorized("Email hoặc Mật khẩu không chính xác.");
 
             // Sinh chuỗi JWT Token (Task 26)
-            string token = _jwtService.CreateToken((long)user.user_id, (string)user.email, (string)user.full_name);
+            string token = _jwtService.CreateToken((long)user.user_id, (string)user.email, (string)user.full_name, (string)user.password_hash);
 
             return Ok(new AuthResponse
             {
@@ -107,112 +108,92 @@ namespace GlobalSuccess.Api.Controllers
             var userEmail = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value;
             return Ok(new { message = $"Xin chào {userEmail}, bạn đã gửi JWT Token chính xác!" });
         }
-        // 4. API GỬI MÃ OTP: POST /api/auth/forgot-password
-        [HttpPost("forgot-password")]
-        public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request)
+        private sealed class Account
         {
-            if (string.IsNullOrWhiteSpace(request.Email))
-                return BadRequest("Vui lòng nhập Email.");
+            public long Id { get; set; }
+            public string Email { get; set; } = "";
+            public string Status { get; set; } = "";
+            public string PasswordHash { get; set; } = "";
+        }
 
-            using var connection = new MySqlConnection(_connectionString);
-            await connection.OpenAsync();
+        private async Task<Account?> Find(string email)
+        {
+            if (string.IsNullOrWhiteSpace(email)) return null;
+            using var db = new MySqlConnection(_connectionString);
+            return await db.QuerySingleOrDefaultAsync<Account>("""
+                SELECT user_id AS Id, email, UPPER(status) AS Status, password_hash AS PasswordHash
+                FROM Users WHERE email = @Email
+                """, new { Email = email.Trim() });
+        }
 
-            // Kiểm tra email có trong bảng Users và đang ở trạng thái ACTIVE chưa ([Task 30.1])
-            string checkSql = "SELECT COUNT(1) FROM Users WHERE email = @Email AND status = 'ACTIVE'";
-            int exists = await connection.ExecuteScalarAsync<int>(checkSql, new { request.Email });
-            if (exists == 0)
-                return NotFound("Email này chưa được đăng ký trong hệ thống.");
+        [HttpPost("forgot-password")]
+        public Task<IActionResult> ForgotPassword(ForgotPasswordRequest request) => SendCode(request.Email, false);
 
-            // Sinh mã OTP ngẫu nhiên 6 chữ số (từ 100000 đến 999999)
-            string otp = Random.Shared.Next(100000, 999999).ToString();
+        [HttpPost("restore/request")]
+        public Task<IActionResult> RequestRestore(ForgotPasswordRequest request) => SendCode(request.Email, true);
 
-            //Tìm xem email này đã có trong danh sách chưa
-            var daCo = _otpList.FirstOrDefault(x => x.Email == request.Email);
+        private async Task<IActionResult> SendCode(string email, bool restore)
+        {
+            var user = await Find(email);
+            if (user == null || user.Status != (restore ? "DELETED" : "ACTIVE"))
+                return NotFound("Không có tài khoản phù hợp với yêu cầu này.");
 
-            if (daCo != null)
-            {
-                // ĐÃ CÓ: Chỉ cần cập nhật đè mã OTP mới và giờ hết hạn mới
-                daCo.Otp = otp;
-                daCo.ExpireTime = DateTime.Now.AddMinutes(5);
-            }
-            else
-            {
-                // CHƯA CÓ: Tạo một phiếu mới và thêm vào danh sách
-                OtpRecord phieuMoi = new OtpRecord();
-                phieuMoi.Email = request.Email;
-                phieuMoi.Otp = otp;
-                phieuMoi.ExpireTime = DateTime.Now.AddMinutes(5);
-
-                _otpList.Add(phieuMoi);
-            }
-
+            var code = codes.Issue(user.Id, user.Status, user.PasswordHash);
+            if (code == null) return StatusCode(429, "Vui lòng chờ 60 giây trước khi gửi lại mã.");
             try
             {
-                await _emailService.SendOtpAsync(request.Email.Trim(), otp);
+                // Always use the address stored on the original account.
+                await _emailService.SendOtpAsync(user.Email, code, restore);
             }
             catch (Exception)
             {
-                _otpList.RemoveAll(x => x.Email == request.Email);
-                return StatusCode(503, "Không gửi được OTP qua Azure Email.");
+                codes.Cancel(user.Id, code);
+                return StatusCode(503, "Không gửi được email xác minh. Vui lòng thử lại sau.");
             }
-
-            return Ok("Mã xác thực OTP đã được gửi!");
+            return Ok("Đã gửi mã OTP.");
         }
 
-        // 5. API KIỂM TRA MÃ OTP: POST /api/auth/verify-otp
         [HttpPost("verify-otp")]
-        public IActionResult VerifyOtp([FromBody] VerifyOtpRequest request)
+        public Task<IActionResult> VerifyOtp(VerifyOtpRequest request) => VerifyCode(request, "ACTIVE");
+
+        [HttpPost("restore/verify")]
+        public Task<IActionResult> VerifyRestore(VerifyOtpRequest request) => VerifyCode(request, "DELETED");
+
+        private async Task<IActionResult> VerifyCode(VerifyOtpRequest request, string status)
         {
-            if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.Otp))
-                return BadRequest("Email và Mã OTP không được để trống.");
-
-            // Tìm xem email này có mã OTP nào trong danh sách không
-            var record = _otpList.FirstOrDefault(x => x.Email == request.Email.Trim());
-
-            if (record == null)
-                return BadRequest("Chưa có yêu cầu mã OTP cho email này.");
-
-            if (DateTime.Now > record.ExpireTime)
-            {
-                _otpList.Remove(record);
-                return BadRequest("Mã OTP đã hết hạn (quá 5 phút).");
-            }
-
-            if (record.Otp != request.Otp.Trim())
-                return BadRequest("Mã xác thực OTP không chính xác.");
-
+            var user = await Find(request.Email);
+            if (user == null || user.Status != status || !codes.Check(user.Id, user.Status, user.PasswordHash, request.Otp, false))
+                return BadRequest("Mã OTP không hợp lệ hoặc đã hết hạn.");
             return Ok("Mã OTP chính xác!");
         }
 
-        // 6. API ĐẶT LẠI MẬT KHẨU MỚI: POST /api/auth/reset-password
         [HttpPost("reset-password")]
-        public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request)
-        {
-            if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrWhiteSpace(request.NewPassword))
-                return BadRequest("Thông tin không hợp lệ.");
+        public Task<IActionResult> ResetPassword(ResetPasswordRequest request) => Complete(request, false);
 
-            if (request.NewPassword.Length < 8)
+        [HttpPost("restore/confirm")]
+        public Task<IActionResult> ConfirmRestore(ResetPasswordRequest request) => Complete(request, true);
+
+        private async Task<IActionResult> Complete(ResetPasswordRequest request, bool restore)
+        {
+            if (string.IsNullOrWhiteSpace(request.NewPassword) || request.NewPassword.Length < 8)
                 return BadRequest("Mật khẩu mới phải có ít nhất 8 ký tự.");
 
-            // Kiểm tra mã OTP một lần nữa trước khi cho đổi
-            var record = _otpList.FirstOrDefault(x => x.Email == request.Email.Trim());
-            if (record == null || DateTime.Now >= record.ExpireTime || record.Otp != request.Otp?.Trim())
+            if (System.Text.Encoding.UTF8.GetByteCount(request.NewPassword) > 72)
+                return BadRequest("Mật khẩu không được vượt quá 72 byte UTF-8.");
+
+            var user = await Find(request.Email);
+            if (user == null || user.Status != (restore ? "DELETED" : "ACTIVE")
+                || !codes.Check(user.Id, user.Status, user.PasswordHash, request.Otp, true))
                 return BadRequest("Mã OTP không hợp lệ hoặc đã hết hạn.");
 
-            // Băm mật khẩu mới bằng BCrypt
-            string passwordHash = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
-
-            using var connection = new MySqlConnection(_connectionString);
-            await connection.OpenAsync();
-
-            // Cập nhật mật khẩu mới vào bảng Users trên Azure (chỉ áp dụng cho tài khoản ACTIVE - [Task 30.1])
-            string updateSql = "UPDATE Users SET password_hash = @PasswordHash WHERE email = @Email AND status = 'ACTIVE'";
-            await connection.ExecuteAsync(updateSql, new { PasswordHash = passwordHash, Email = request.Email.Trim() });
-
-            // Xóa mã OTP đi sau khi đổi thành công để không bị dùng lại
-            _otpList.Remove(record);
-
-            return Ok("Đặt lại mật khẩu thành công!" );
+            using var db = new MySqlConnection(_connectionString);
+            var changed = await db.ExecuteAsync("""
+                UPDATE Users SET password_hash = @hash, status = 'ACTIVE', deleted_at = NULL,
+                    updated_at = NOW()
+                WHERE user_id = @Id AND status = @Status AND email = @Email AND BINARY password_hash = BINARY @PasswordHash
+                """, new { hash = BCrypt.Net.BCrypt.HashPassword(request.NewPassword), user.Id, user.Status, user.Email, user.PasswordHash });
+            if (changed != 1) return Conflict("Trạng thái tài khoản đã thay đổi. Hãy yêu cầu mã mới.");
+            return Ok(restore ? "Đã khôi phục tài khoản." : "Đã đặt lại mật khẩu.");
         }
     }
 
@@ -238,13 +219,6 @@ namespace GlobalSuccess.Api.Controllers
         public string FullName { get; set; } = string.Empty;
     }
 
-    // Đối tượng lưu thông tin 1 mã OTP
-    public class OtpRecord
-    {
-        public string Email { get; set; } = string.Empty;
-        public string Otp { get; set; } = string.Empty;
-        public DateTime ExpireTime { get; set; }
-    }
     public class ForgotPasswordRequest
     {
         public string Email { get; set; } = string.Empty;

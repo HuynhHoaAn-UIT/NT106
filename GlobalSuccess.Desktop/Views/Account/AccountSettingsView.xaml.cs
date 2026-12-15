@@ -196,7 +196,7 @@ namespace GlobalSuccess.Desktop.Views.Account
         private async void BtnDeleteAccount_Click(object sender, RoutedEventArgs e)
         {
             var confirm = MessageBox.Show(
-                "Bạn có chắc chắn muốn xóa tài khoản?\nTài khoản sẽ bị vô hiệu hóa và không thể đăng nhập lại.",
+                "Bạn có chắc chắn muốn xóa tài khoản?\nBạn có thể chọn Khôi phục tài khoản ở màn hình đăng nhập để xác minh email và lấy lại tài khoản.",
                 "Xác nhận xóa tài khoản",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Warning);

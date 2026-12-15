@@ -58,11 +58,12 @@ builder.Services.AddAuthentication(options =>
                 return;
             }
             using var connection = new MySqlConnection(connStr);
-            bool isActive = await connection.ExecuteScalarAsync<int>(
-                "SELECT COUNT(1) FROM Users WHERE user_id = @id AND status = 'ACTIVE'",
-                new { id }) > 0;
-            if (!isActive)
-                context.Fail("Tài khoản đã bị xóa hoặc vô hiệu hóa.");
+            var hash = await connection.ExecuteScalarAsync<string>(
+                "SELECT password_hash FROM Users WHERE user_id = @id AND status = 'ACTIVE'",
+                new { id });
+            if (string.IsNullOrEmpty(hash) ||
+                context.Principal?.FindFirstValue("session_stamp") != JwtTokenService.SessionStamp(secretKey, hash))
+                context.Fail("Phiên đăng nhập không còn hiệu lực.");
         }
     };
 });
@@ -71,6 +72,8 @@ builder.Services.AddAuthorization();
 builder.Services.AddControllers();
 builder.Services.AddScoped<JwtTokenService>();
 builder.Services.AddScoped<EmailService>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<OtpStore>();
 
 var wwwroot = Path.Combine(builder.Environment.ContentRootPath, "wwwroot");
 if (!Directory.Exists(wwwroot))

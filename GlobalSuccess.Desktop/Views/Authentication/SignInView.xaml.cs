@@ -101,6 +101,11 @@ namespace GlobalSuccess.Desktop.Views.Authentication
             }
         }
 
+        private void BtnRestoreAccount_Click(object sender, RoutedEventArgs e)
+        {
+            MainWindow.Instance?.NavigateTo(new ForgotPasswordView(true, txtEmail.Text.Trim()));
+        }
+
         private void BtnForgotPassword_Click(object sender, RoutedEventArgs e)
         {
             // Chuyển sang màn hình Quên mật khẩu

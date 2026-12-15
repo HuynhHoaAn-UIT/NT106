@@ -1,6 +1,7 @@
 ﻿using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using System.Security.Cryptography;
 using Microsoft.IdentityModel.Tokens;
 
 namespace GlobalSuccess.Api.Services
@@ -14,7 +15,11 @@ namespace GlobalSuccess.Api.Services
             _config = config;
         }
 
-        public string CreateToken(long userId, string email, string fullName)
+        // Đổi mật khẩu khi khôi phục làm mất hiệu lực JWT cũ mà không thêm cột DB.
+        internal static string SessionStamp(byte[] key, string passwordHash) =>
+            Convert.ToHexString(HMACSHA256.HashData(key, Encoding.UTF8.GetBytes("session:" + passwordHash)));
+
+        public string CreateToken(long userId, string email, string fullName, string passwordHash)
         {
             var jwtSettings = _config.GetSection("JwtSettings");
             var secretKey = jwtSettings["SecretKey"]
@@ -29,6 +34,7 @@ namespace GlobalSuccess.Api.Services
                 new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
                 new Claim(ClaimTypes.Email, email),
                 new Claim(ClaimTypes.Name, fullName),
+                new Claim("session_stamp", SessionStamp(Encoding.UTF8.GetBytes(secretKey), passwordHash)),
                 new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
             };
 
