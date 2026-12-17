@@ -126,11 +126,22 @@ namespace GlobalSuccess.Api.Controllers
         [HttpGet("list")]
         public async Task<IActionResult> ListUsers()
         {
+            if (!long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id))
+                return Unauthorized();
+
             using var db = new MySqlConnection(_connectionString);
+            // Tra hai chiều theo chỉ mục (sender_id, receiver_id, message_id).
             return Ok(await db.QueryAsync("""
-                SELECT user_id AS userId, full_name AS fullName, avatar_url AS avatarUrl
-                FROM Users WHERE status = 'ACTIVE' AND user_id <> @id ORDER BY full_name, user_id
-                """, new { id = User.FindFirstValue(ClaimTypes.NameIdentifier) }));
+                SELECT u.user_id AS userId, u.full_name AS fullName, u.avatar_url AS avatarUrl,
+                       GREATEST(
+                           COALESCE((SELECT MAX(m.message_id) FROM Messages m
+                                     WHERE m.sender_id = @id AND m.receiver_id = u.user_id), 0),
+                           COALESCE((SELECT MAX(m.message_id) FROM Messages m
+                                     WHERE m.sender_id = u.user_id AND m.receiver_id = @id), 0)
+                       ) AS lastMessageId
+                FROM Users u WHERE u.status = 'ACTIVE' AND u.user_id <> @id
+                ORDER BY lastMessageId DESC, u.full_name, u.user_id
+                """, new { id }));
         }
 
         // 4. [Task 30.1] API XÓA TÀI KHOẢN (SOFT DELETE): DELETE /api/user/account

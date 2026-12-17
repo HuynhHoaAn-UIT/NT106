@@ -526,7 +526,7 @@
                             <StackPanel Margin="16,12">
                                 <TextBlock x:Name="ChatTitle" Text="Chọn người nhận" FontSize="15"
                                            FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                                <TextBlock Text="Tin nhắn chỉ được giữ khi màn hình này đang mở." Margin="0,4,0,0"
+                                <TextBlock Text="Cuộn lên để xem tin nhắn cũ." Margin="0,4,0,0"
                                            Foreground="#64748B" TextWrapping="Wrap"/>
                             </StackPanel>
                             <ScrollViewer x:Name="History" Grid.Row="1" Background="#F4F7FC" Padding="14"

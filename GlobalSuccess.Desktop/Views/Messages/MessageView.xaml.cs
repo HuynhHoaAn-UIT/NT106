@@ -16,7 +16,7 @@ namespace GlobalSuccess.Desktop.Views.Messages;
 
 public partial class MessageView : UserControl
 {
-    private sealed record DirectoryUser(long UserId, string? FullName);
+    private sealed record DirectoryUser(long UserId, string? FullName, long LastMessageId);
     private sealed record Line(long MessageId, long SenderId, long ReceiverId, string Text);
     private sealed record Pending(string RequestId, long PeerId, string Text)
     {
@@ -189,11 +189,19 @@ public partial class MessageView : UserControl
             timeout.CancelAfter(TimeSpan.FromSeconds(5));
             var users = await ApiClient.Http.GetFromJsonAsync<DirectoryUser[]>("api/user/list", timeout.Token);
             if (stop.IsCancellationRequested || connection != client) return;
+            Chat? recent = null;
             foreach (var user in users ?? Array.Empty<DirectoryUser>())
             {
                 if (user == null || user.UserId <= 0 || user.UserId == myId) continue;
                 var chat = GetChat(user.UserId);
                 chat.Update(chat.Unread, user.FullName);
+                if (user.LastMessageId > 0) recent ??= chat;
+            }
+            // SelectionChanged tải lịch sử. Không đổi người nhận nếu đã chọn hoặc đang nhập ID.
+            if (recent != null && selected == null && string.IsNullOrWhiteSpace(RecipientId.Text))
+            {
+                Contacts.SelectedItem = recent;
+                Contacts.ScrollIntoView(recent);
             }
             DirectoryHint.Text = "Chọn tên bên dưới hoặc nhập ID người nhận.";
             RefreshControls();
@@ -221,7 +229,8 @@ public partial class MessageView : UserControl
             return;
         }
         Notice.Text = "";
-        Contacts.SelectedItem = GetChat(id);
+        if (selected?.Id == id) _ = LoadHistoryAsync(selected);
+        else Contacts.SelectedItem = GetChat(id);
         Contacts.ScrollIntoView(Contacts.SelectedItem);
         RecipientId.Text = id.ToString();
         Composer.Focus();
@@ -248,9 +257,12 @@ public partial class MessageView : UserControl
         History.ScrollToEnd();
     }
 
+    private const string HistoryError = "Chưa tải được lịch sử. Nhấn Mở chat để thử lại.";
+
     private async Task LoadHistoryAsync(Chat chat, long? cursor = null)
     {
         if (lifetime == null) return;
+        if (Notice.Text == HistoryError) Notice.Text = "";
         int version = ++historyVersion;
         loading = true;
         if (cursor == null) before = null;
@@ -288,7 +300,7 @@ public partial class MessageView : UserControl
             JsonException or NotSupportedException or IOException)
         {
             if (version == historyVersion && lifetime?.IsCancellationRequested == false)
-                Notice.Text = "Chưa tải được lịch sử. Hãy mở lại cuộc trò chuyện.";
+                Notice.Text = HistoryError;
         }
         finally
         {
