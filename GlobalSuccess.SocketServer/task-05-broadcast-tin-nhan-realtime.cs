@@ -57,7 +57,7 @@ internal sealed class ChatClient(TcpClient socket)
         return false;
     }
 
-    public async Task WriteAsync(Stream stream, CancellationToken cancellationToken)
+    public async Task WriteAsync(NetworkStream stream, CancellationToken cancellationToken)
     {
         try
         {

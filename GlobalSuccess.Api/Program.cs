@@ -4,28 +4,12 @@ using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using System.Security.Claims;
 using Dapper;
-using System.Threading.RateLimiting;
-using Microsoft.AspNetCore.RateLimiting;
 using MySqlConnector;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Socket Server xác thực qua loopback. Desktop bên ngoài chỉ truy cập HTTPS.
-var certDir = Environment.GetEnvironmentVariable("NT106_TLS_DIR");
-if (certDir != null)
-{
-    builder.Configuration["Kestrel:Endpoints:Public:Url"] ??= "https://0.0.0.0:443";
-    builder.Configuration["Kestrel:Endpoints:Public:Certificate:Path"] = Path.Combine(certDir, "fullchain.pem");
-    builder.Configuration["Kestrel:Endpoints:Public:Certificate:KeyPath"] = Path.Combine(certDir, "privkey.pem");
-}
-builder.WebHost.ConfigureKestrel(options =>
-{
-    options.Listen(System.Net.IPAddress.Loopback, 5116);
-    if (certDir != null)
-    {
-        options.Limits.MaxRequestBodySize = 6 * 1024 * 1024;
-    }
-});
+// Co dinh cong 5116 cho Server
+builder.WebHost.UseUrls("http://localhost:5116");
 
 // 1. Doc cau hinh tu appsettings.json
 var jwtSettings = builder.Configuration.GetSection("JwtSettings");
@@ -84,17 +68,6 @@ builder.Services.AddAuthentication(options =>
     };
 });
 
-builder.Services.AddRateLimiter(options =>
-{
-    options.RejectionStatusCode = 429;
-    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(http =>
-    {
-        if (!http.Request.IsHttps || !http.Request.Path.StartsWithSegments("/api/auth"))
-            return RateLimitPartition.GetNoLimiter("internal");
-        return RateLimitPartition.GetFixedWindowLimiter(http.Connection.RemoteIpAddress!.ToString(),
-            _ => new FixedWindowRateLimiterOptions { PermitLimit = 30, Window = TimeSpan.FromMinutes(1) });
-    });
-});
 builder.Services.AddAuthorization();
 builder.Services.AddControllers();
 builder.Services.AddScoped<JwtTokenService>();
@@ -111,22 +84,17 @@ if (!Directory.Exists(wwwroot))
 var app = builder.Build();
 
 app.UseStaticFiles();
-app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapGet("/", () => "GlobalSuccess API");
-app.MapGet("/health/ready", async (CancellationToken stop) =>
-{
-    try
-    {
-        await using var db = new MySqlConnection(connStr);
-        await db.OpenAsync(stop);
-        await db.ExecuteAsync(new CommandDefinition(
-            "SELECT user_id FROM Users LIMIT 1", cancellationToken: stop));
-        return Results.Ok();
-    }
-    catch (MySqlException) { return Results.StatusCode(503); }
-});
+// Endpoint kiem tra nhanh tren trinh duyet Web
+app.MapGet("/", () => ">>> GlobalSuccess API dang chay thanh cong tai cong 5116! <<<");
+
 app.MapControllers();
+
+Console.WriteLine("==================================================");
+Console.WriteLine(">>> SERVER GLOBAL SUCCESS API DANG HOAT DONG! <<<");
+Console.WriteLine(">>> Dia chi lang nghe: http://localhost:5116  <<<");
+Console.WriteLine("==================================================");
+
 app.Run();
