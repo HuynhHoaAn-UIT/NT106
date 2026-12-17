@@ -319,7 +319,7 @@
                                  VerticalAlignment="Center"/>
 
                         <TextBlock Grid.Column="0"
-                                   Text="KL"
+                                   Text="{Binding Initials}"
                                    FontFamily="Inter"
                                    FontSize="11"
                                    FontWeight="Bold"
@@ -330,7 +330,7 @@
                         <StackPanel Grid.Column="1"
                                     VerticalAlignment="Center"
                                     Margin="8,0,0,0">
-                            <TextBlock Text="Nguyễn Kim Loan"
+                            <TextBlock Text="{Binding FullName}"
                                        FontFamily="Inter"
                                        FontSize="10"
                                        FontWeight="SemiBold"
@@ -481,7 +481,7 @@
                         </StackPanel>
 
                         <Button Grid.Column="1"
-                                Content="Viết bài chia sẻ"
+                                Content="Viết bài chia sẻ" Click="Compose_Click"
                                 Style="{StaticResource PrimaryButtonStyle}"
                                 Width="145"
                                 Height="40"
@@ -503,292 +503,74 @@
                         <StackPanel Grid.Column="0"
                                     Margin="0,0,12,0">
 
-                            <!-- SEARCH POST -->
-                            <Border Height="42"
-                                    Background="White"
-                                    BorderBrush="#E2E8F0"
-                                    BorderThickness="1"
-                                    CornerRadius="9"
-                                    Margin="0,0,0,16">
+                            <DockPanel Margin="0,0,0,16">
+                                <Button DockPanel.Dock="Right" Content="Làm mới" Click="Refresh_Click"
+                                        Style="{StaticResource PrimaryButtonStyle}" Width="96" Height="38"/>
+                                <TextBlock x:Name="FeedStatus" VerticalAlignment="Center" Foreground="#475569"
+                                           TextWrapping="Wrap"/>
+                            </DockPanel>
+                            <ItemsControl x:Name="Feed" HorizontalContentAlignment="Stretch">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="White"
+                                                BorderBrush="#E2E8F0"
+                                                BorderThickness="1"
+                                                CornerRadius="12"
+                                                Padding="22"
+                                                Margin="0,0,0,16">
 
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="38"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
+                                            <StackPanel>
 
-                                    <svgc:SvgViewbox
-                                        Grid.Column="0"
-                                        Source="/Assets/Icons/find.svg"
-                                        Width="15"
-                                        Height="15"
-                                        HorizontalAlignment="Center"
-                                        VerticalAlignment="Center"/>
+                                                <!-- POST HEADER -->
+                                                <Grid Margin="0,0,0,14">
 
-                                    <TextBox Grid.Column="1"
-                                             Style="{StaticResource SearchTextBoxStyle}"
-                                             Text="Tìm kiếm"
-                                             VerticalContentAlignment="Center"/>
-                                </Grid>
-                            </Border>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="40"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        </Grid.ColumnDefinitions>
 
-                            <!-- ================================= -->
-                            <!-- POST 1 -->
-                            <!-- ================================= -->
+                                                    <!-- AVATAR -->
+                                                    <Ellipse Width="36"
+                                                             Height="36"
+                                                             Fill="#D8E2F1"/>
 
-                            <Border Background="White"
-                                    BorderBrush="#E2E8F0"
-                                    BorderThickness="1"
-                                    CornerRadius="12"
-                                    Padding="22"
-                                    Margin="0,0,0,16">
+                                                    <TextBlock Grid.Column="0"
+                                                               Text="{Binding Initials}"
+                                                               FontFamily="Inter"
+                                                               FontSize="10"
+                                                               FontWeight="Bold"
+                                                               Foreground="#211B70"
+                                                               HorizontalAlignment="Center"
+                                                               VerticalAlignment="Center"/>
 
-                                <StackPanel>
+                                                    <!-- USER INFO -->
+                                                    <StackPanel Grid.Column="1"
+                                                                VerticalAlignment="Center"
+                                                                Margin="10,0,0,0">
 
-                                    <!-- POST HEADER -->
-                                    <Grid Margin="0,0,0,14">
+                                                        <TextBlock Text="{Binding Author}"
+                                                                   FontFamily="Inter"
+                                                                   FontSize="12"
+                                                                   FontWeight="SemiBold"
+                                                                   Foreground="#0F172A"/>
 
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="40"/>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="25"/>
-                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Text="{Binding DisplayTime}"
+                                                                   FontFamily="Inter"
+                                                                   FontSize="10"
+                                                                   Foreground="#94A3B8"
+                                                                   Margin="0,3,0,0"/>
+                                                    </StackPanel>
 
-                                        <!-- AVATAR -->
-                                        <Ellipse Width="36"
-                                                 Height="36"
-                                                 Fill="#D8E2F1"/>
-
-                                        <TextBlock Grid.Column="0"
-                                                   Text="HA"
-                                                   FontFamily="Inter"
-                                                   FontSize="10"
-                                                   FontWeight="Bold"
-                                                   Foreground="#211B70"
-                                                   HorizontalAlignment="Center"
-                                                   VerticalAlignment="Center"/>
-
-                                        <!-- USER INFO -->
-                                        <StackPanel Grid.Column="1"
-                                                    VerticalAlignment="Center"
-                                                    Margin="10,0,0,0">
-
-                                            <TextBlock Text="Huỳnh Hòa An"
-                                                       FontFamily="Inter"
-                                                       FontSize="12"
-                                                       FontWeight="SemiBold"
-                                                       Foreground="#0F172A"/>
-
-                                            <TextBlock Text="2 giờ trước"
-                                                       FontFamily="Inter"
-                                                       FontSize="10"
-                                                       Foreground="#94A3B8"
-                                                       Margin="0,3,0,0"/>
-                                        </StackPanel>
-
-                                        <!-- MORE -->
-                                        <Button Grid.Column="2"
-                                                Content="•••"
-                                                Style="{StaticResource PostActionButtonStyle}"
-                                                FontSize="13"
-                                                VerticalAlignment="Top"/>
-                                    </Grid>
-
-                                    <!-- POST CONTENT -->
-                                    <TextBlock
-                                        Text="Một số kinh nghiệm mình rút ra sau khi ứng tuyển học bổng thành công: chuẩn bị hồ sơ sớm, làm nổi bật các hoạt động ngoại khóa và thể hiện rõ mục tiêu của bản thân; đừng quên chuẩn bị thư bày tỏ nguyện vọng sớm nhất có thể nhé."
-                                        FontFamily="Inter"
-                                        FontSize="11"
-                                        Foreground="#334155"
-                                        TextWrapping="Wrap"
-                                        LineHeight="19"
-                                        Margin="0,0,0,12"/>
-
-                                    <TextBlock
-                                        Text="Bởi vì đây chính là 'vũ khí' tốt thường giúp bạn định vị bản thân giữa hàng ngàn ứng viên nặng ký. Đừng chỉ liệt kê thành tích một cách khô khan. Hãy biến nó thành một câu chuyện truyền cảm hứng, kết nối chặt chẽ giữa quá khứ, hiện tại và tương lai. Hãy trả lời thật thuyết phục câu hỏi: 'Tại sao soạn học này, ngôi trường này lại là mảnh ghép hoàn hảo cho hành trình tiếp theo của bạn?'"
-                                        FontFamily="Inter"
-                                        FontSize="11"
-                                        Foreground="#334155"
-                                        TextWrapping="Wrap"
-                                        LineHeight="19"
-                                        Margin="0,0,0,12"/>
-
-                                    <TextBlock
-                                        Text="Bên cạnh đó, việc chọn người viết thư giới thiệu (thư giới thiệu) cũng vô cùng quan trọng. Hãy ưu tiên những thầy cô hoặc cấp trên thực sự hiểu rõ năng lực và thái độ làm việc của bạn, thay vì những người chỉ biết về bạn nhưng chỉ chia sẻ vài ba lời. Một bức thư cá nhân hóa, chi tiết và chân thật luôn có sức nặng hơn một mẫu biểu mẫu chung chung."
-                                        FontFamily="Inter"
-                                        FontSize="11"
-                                        Foreground="#334155"
-                                        TextWrapping="Wrap"
-                                        LineHeight="19"
-                                        Margin="0,0,0,14"/>
-
-                                    <!-- POST FOOTER LINK -->
-                                    <Border Height="1"
-                                            Background="#E2E8F0"
-                                            Margin="0,0,0,10"/>
-
-                                    <Button Content="Kết nối với người hướng dẫn →"
-                                            Style="{StaticResource PostActionButtonStyle}"
-                                            HorizontalAlignment="Left"
-                                            FontWeight="SemiBold"
-                                            Margin="0,0,0,8"/>
-
-                                    <!-- REACTIONS -->
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="30"/>
-                                        </Grid.ColumnDefinitions>
-
-                                        <Button Grid.Column="0"
-                                                Content="♡   188"
-                                                Style="{StaticResource PostActionButtonStyle}"
-                                                HorizontalAlignment="Left"
-                                                Foreground="#EF4444"/>
-
-                                        <Button Grid.Column="1"
-                                                Content="◯   342"
-                                                Style="{StaticResource PostActionButtonStyle}"/>
-
-                                        <Button Grid.Column="2"
-                                                Content="➤   718"
-                                                Style="{StaticResource PostActionButtonStyle}"/>
-
-                                        <Button Grid.Column="3"
-                                                Content="♧"
-                                                Style="{StaticResource PostActionButtonStyle}"/>
-                                    </Grid>
-                                </StackPanel>
-                            </Border>
-
-                            <!-- ================================= -->
-                            <!-- POST 2 -->
-                            <!-- ================================= -->
-
-                            <Border Background="White"
-                                    BorderBrush="#E2E8F0"
-                                    BorderThickness="1"
-                                    CornerRadius="12"
-                                    Padding="22"
-                                    Margin="0,0,0,16">
-
-                                <StackPanel>
-
-                                    <!-- POST HEADER -->
-                                    <Grid Margin="0,0,0,14">
-
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="40"/>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="25"/>
-                                        </Grid.ColumnDefinitions>
-
-                                        <Ellipse Width="36"
-                                                 Height="36"
-                                                 Fill="#E2E8F0"/>
-
-                                        <TextBlock Grid.Column="0"
-                                                   Text="B"
-                                                   FontFamily="Inter"
-                                                   FontSize="12"
-                                                   FontWeight="Bold"
-                                                   Foreground="#211B70"
-                                                   HorizontalAlignment="Center"
-                                                   VerticalAlignment="Center"/>
-
-                                        <StackPanel Grid.Column="1"
-                                                    VerticalAlignment="Center"
-                                                    Margin="10,0,0,0">
-
-                                            <TextBlock Text="Bảo"
-                                                       FontFamily="Inter"
-                                                       FontSize="12"
-                                                       FontWeight="SemiBold"
-                                                       Foreground="#0F172A"/>
-
-                                            <TextBlock Text="2 giờ trước"
-                                                       FontFamily="Inter"
-                                                       FontSize="10"
-                                                       Foreground="#94A3B8"
-                                                       Margin="0,3,0,0"/>
-                                        </StackPanel>
-
-                                        <Button Grid.Column="2"
-                                                Content="•••"
-                                                Style="{StaticResource PostActionButtonStyle}"
-                                                FontSize="13"
-                                                VerticalAlignment="Top"/>
-                                    </Grid>
-
-                                    <!-- POST CONTENT -->
-                                    <TextBlock
-                                        Text="Một số kinh nghiệm mình rút ra sau khi ứng tuyển học bổng thành công: chuẩn bị hồ sơ sớm, làm nổi bật các hoạt động ngoại khóa và thể hiện rõ mục tiêu của bản thân; đừng quên chuẩn bị thư bày tỏ nguyện vọng sớm nhất có thể nhé."
-                                        FontFamily="Inter"
-                                        FontSize="11"
-                                        Foreground="#334155"
-                                        TextWrapping="Wrap"
-                                        LineHeight="19"
-                                        Margin="0,0,0,12"/>
-
-                                    <TextBlock
-                                        Text="Bởi vì đây chính là 'vũ khí' tốt thường giúp bạn định vị bản thân giữa hàng ngàn ứng viên nặng ký. Đừng chỉ liệt kê thành tích một cách khô khan. Hãy biến nó thành một câu chuyện truyền cảm hứng, kết nối chặt chẽ giữa quá khứ, hiện tại và tương lai. Hãy trả lời thật thuyết phục câu hỏi: 'Tại sao soạn học này, ngôi trường này lại là mảnh ghép hoàn hảo cho hành trình tiếp theo của bạn?'"
-                                        FontFamily="Inter"
-                                        FontSize="11"
-                                        Foreground="#334155"
-                                        TextWrapping="Wrap"
-                                        LineHeight="19"
-                                        Margin="0,0,0,12"/>
-
-                                    <TextBlock
-                                        Text="Bên cạnh đó, việc chọn người viết thư giới thiệu cũng vô cùng quan trọng. Hãy ưu tiên những thầy cô hoặc cấp trên thực sự hiểu rõ năng lực và thái độ làm việc của bạn, thay vì những người chỉ biết về bạn nhưng chỉ chia sẻ vài ba lời. Một bức thư cá nhân hóa, chi tiết và chân thật luôn có sức nặng hơn một mẫu biểu chung chung."
-                                        FontFamily="Inter"
-                                        FontSize="11"
-                                        Foreground="#334155"
-                                        TextWrapping="Wrap"
-                                        LineHeight="19"
-                                        Margin="0,0,0,14"/>
-
-                                    <Border Height="1"
-                                            Background="#E2E8F0"
-                                            Margin="0,0,0,10"/>
-
-                                    <Button Content="Kết nối với người hướng dẫn →"
-                                            Style="{StaticResource PostActionButtonStyle}"
-                                            HorizontalAlignment="Left"
-                                            FontWeight="SemiBold"
-                                            Margin="0,0,0,8"/>
-
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="30"/>
-                                        </Grid.ColumnDefinitions>
-
-                                        <Button Grid.Column="0"
-                                                Content="♡   200"
-                                                Style="{StaticResource PostActionButtonStyle}"
-                                                HorizontalAlignment="Left"
-                                                Foreground="#EF4444"/>
-
-                                        <Button Grid.Column="1"
-                                                Content="◯   100"
-                                                Style="{StaticResource PostActionButtonStyle}"/>
-
-                                        <Button Grid.Column="2"
-                                                Content="➤   90"
-                                                Style="{StaticResource PostActionButtonStyle}"/>
-
-                                        <Button Grid.Column="3"
-                                                Content="♧"
-                                                Style="{StaticResource PostActionButtonStyle}"/>
-                                    </Grid>
-                                </StackPanel>
-                            </Border>
-
+                                                </Grid>
+                                                <TextBlock Text="{Binding Content}" FontFamily="Inter" FontSize="12"
+                                                           Foreground="#334155" TextWrapping="Wrap" LineHeight="19"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <Button x:Name="More" Visibility="Collapsed" Content="Xem thêm" Click="More_Click"
+                                    Style="{StaticResource PrimaryButtonStyle}" Height="38" Width="120"/>
                         </StackPanel>
 
                         <!-- ================================= -->
@@ -824,7 +606,7 @@
                                              Fill="#D8E2F1"/>
 
                                     <TextBlock Grid.Column="0"
-                                               Text="KL"
+                                               Text="{Binding Initials}"
                                                FontFamily="Inter"
                                                FontSize="10"
                                                FontWeight="Bold"
@@ -836,7 +618,7 @@
                                                 VerticalAlignment="Center"
                                                 Margin="10,0,0,0">
 
-                                        <TextBlock Text="Nguyễn Kim Loan"
+                                        <TextBlock Text="{Binding FullName}"
                                                    FontFamily="Inter"
                                                    FontSize="11"
                                                    FontWeight="SemiBold"
@@ -865,7 +647,7 @@
                                     LineHeight="18"
                                     Margin="0,0,0,18"/>
 
-                                <Button Content="Bài viết mới"
+                                <Button Content="Bài viết mới" Click="Compose_Click"
                                         Style="{StaticResource PrimaryButtonStyle}"
                                         Height="42"
                                         HorizontalAlignment="Stretch"/>

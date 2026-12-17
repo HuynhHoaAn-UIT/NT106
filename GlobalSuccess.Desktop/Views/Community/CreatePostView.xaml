@@ -333,7 +333,7 @@
                                  VerticalAlignment="Center"/>
 
                         <TextBlock Grid.Column="0"
-                                   Text="KL"
+                                   Text="{Binding Initials}"
                                    FontFamily="Inter"
                                    FontSize="11"
                                    FontWeight="Bold"
@@ -344,7 +344,7 @@
                         <StackPanel Grid.Column="1"
                                     VerticalAlignment="Center"
                                     Margin="8,0,0,0">
-                            <TextBlock Text="Nguyễn Kim Loan"
+                            <TextBlock Text="{Binding FullName}"
                                        FontFamily="Inter"
                                        FontSize="10"
                                        FontWeight="SemiBold"
@@ -505,7 +505,7 @@
                         </StackPanel>
 
                         <Button Grid.Column="1"
-                                Content="Quay lại cộng đồng"
+                                Content="Quay lại cộng đồng" Click="Back_Click"
                                 Style="{StaticResource OutlineButtonStyle}"
                                 Width="145"
                                 Height="38"
@@ -553,7 +553,7 @@
                                              VerticalAlignment="Center"/>
 
                                     <TextBlock Grid.Column="0"
-                                               Text="D"
+                                               Text="{Binding Initials}"
                                                FontFamily="Inter"
                                                FontSize="13"
                                                FontWeight="Bold"
@@ -565,7 +565,7 @@
                                                 VerticalAlignment="Center"
                                                 Margin="8,0,0,0">
 
-                                        <TextBlock Text="Daphne"
+                                        <TextBlock Text="{Binding FullName}"
                                                    FontFamily="Inter"
                                                    FontSize="12"
                                                    FontWeight="SemiBold"
@@ -591,7 +591,7 @@
                                         Margin="0,0,0,-12"/>
 
                                 <!-- POST OPTIONS -->
-                                <WrapPanel Grid.Row="1"
+                                <WrapPanel Visibility="Collapsed" Grid.Row="1"
                                            Margin="0,10,0,12">
 
                                     <Button Content="Mọi người"
@@ -620,10 +620,10 @@
                                          VerticalContentAlignment="Top"
                                          Padding="0,8,0,8"
                                          MinHeight="280"
-                                         Text="Bạn đang nghĩ gì?"/>
+                                         MaxLength="10000"/>
 
                                 <!-- ADD IMAGE -->
-                                <Border Grid.Row="3"
+                                <Border Visibility="Collapsed" Grid.Row="3"
                                         BorderBrush="#DCE3F0"
                                         BorderThickness="1"
                                         CornerRadius="9"
@@ -695,21 +695,21 @@
                                         </Grid.ColumnDefinitions>
 
                                         <TextBlock Grid.Column="0"
-                                                   Text="Bài viết sẽ hiển thị với mọi người."
+                                                   x:Name="Status" Text="Bài viết sẽ hiển thị với mọi người." TextWrapping="Wrap"
                                                    FontFamily="Inter"
                                                    FontSize="10"
                                                    Foreground="#94A3B8"
                                                    VerticalAlignment="Center"/>
 
                                         <Button Grid.Column="1"
-                                                Content="Hủy"
+                                                Content="Hủy" Click="Back_Click"
                                                 Style="{StaticResource OutlineButtonStyle}"
                                                 Width="82"
                                                 Height="38"
                                                 Margin="0,0,10,0"/>
 
                                         <Button Grid.Column="2"
-                                                Content="Đăng"
+                                                Content="Đăng" x:Name="Publish" Click="Publish_Click"
                                                 Style="{StaticResource PrimaryButtonStyle}"
                                                 Width="100"
                                                 Height="38"/>
