@@ -38,4 +38,13 @@ Mỗi gói tin gồm 4 byte độ dài big-endian và JSON UTF-8, gửi đến 1
 {"header":{"version":1,"type":"PRIVATE_MESSAGE","requestId":"a2"},"body":{"receiverId":2,"text":"Chào B"}}
 ```
 
-Server lấy senderId từ JWT. Gói PRIVATE_MESSAGE trả về chứa senderId, receiverId, text và sentAtUtc. Server gửi đến các phiên còn hạn của B và phản hồi cho kết nối gửi của A khi đã xếp hàng tin nhắn. Phản hồi này chưa xác nhận B đã đọc tin. Server không lưu lịch sử hoặc tin chờ khi B offline. Gói ERROR chứa code và message cho lỗi xác thực hoặc người nhận không khả dụng.
+## Lưu tin nhắn riêng
+
+Socket Server gọi `POST /api/messages` bằng JWT của người gửi. API lấy mã người gửi từ JWT, kiểm tra người nhận đang có tài khoản hoạt động và lưu vào `globalsuccess_db.Messages`. Cần quyền SELECT và INSERT trên bảng này. Dùng kết nối MySQL hiện có của API.
+
+- Mỗi tin có một `requestId` riêng, tối đa 64 ký tự. Khi gửi lại cùng tin, dùng lại mã này. Khóa duy nhất `(sender_id, request_id)` ngăn lưu trùng.
+- Phản hồi `PRIVATE_MESSAGE` gồm `messageId`, `senderId`, `receiverId`, `text` và `sentAtUtc`. Phản hồi xác nhận đã lưu, chưa xác nhận người nhận đã đọc. Nếu API không xác nhận được việc lưu, server trả lỗi và không chuyển tiếp tin.
+- Người nhận đang online nhận tin qua Socket. Khi mở hội thoại, Desktop gọi `GET /api/messages/{peerId}` để lấy 50 tin gần nhất, bao gồm tin gửi lúc offline. Cuộn lên đầu để tải trang trước bằng `?before={messageId}`.
+- Cột `is_read` giữ giá trị mặc định. Số tin mới trên Desktop chỉ tính trong phiên hiện tại.
+
+Để kiểm tra trên Windows, chạy API, Socket Server và hai cửa sổ Desktop với hai tài khoản khác nhau. Gửi tin hai chiều, đóng cửa sổ B, gửi thêm một tin từ A rồi đăng nhập lại B và chọn A. Kiểm tra đủ tin, đúng thứ tự và không có tin lặp.

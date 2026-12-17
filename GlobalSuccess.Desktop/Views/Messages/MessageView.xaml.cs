@@ -17,6 +17,7 @@ namespace GlobalSuccess.Desktop.Views.Messages;
 public partial class MessageView : UserControl
 {
     private sealed record DirectoryUser(long UserId, string? FullName);
+    private sealed record Line(long MessageId, long SenderId, long ReceiverId, string Text);
     private sealed record Pending(string RequestId, long PeerId, string Text)
     {
         public TaskCompletionSource Reply { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -29,7 +30,9 @@ public partial class MessageView : UserControl
         public string Summary => Unread == 0 ? $"ID {Id}" : $"ID {Id} · {Unread} tin mới";
         public int Unread { get; private set; }
         public string Draft = "";
-        public readonly Queue<(bool Mine, string Text)> Lines = new();
+        public readonly SortedDictionary<long, Line> Lines = new();
+        public string? RetryId;
+        public string? RetryText;
         public event PropertyChangedEventHandler? PropertyChanged;
 
         public void Update(int unread, string? name = null)
@@ -46,11 +49,19 @@ public partial class MessageView : UserControl
     private long myId;
     private Chat? selected;
     private Pending? pending;
+    private int historyVersion;
+    private bool loading;
+    private long? before;
 
     public MessageView()
     {
         InitializeComponent();
         Loaded += Connect;
+        History.ScrollChanged += (_, e) =>
+        {
+            if (e.VerticalChange < 0 && History.VerticalOffset <= 1 && before.HasValue &&
+                selected != null && !loading) _ = LoadHistoryAsync(selected, before);
+        };
         Unloaded += (_, _) => lifetime?.Cancel();
     }
 
@@ -127,6 +138,7 @@ public partial class MessageView : UserControl
                     connection = client;
                     RefreshControls();
                     _ = LoadUsersAsync(client, stop);
+                    if (selected != null) _ = LoadHistoryAsync(selected);
                     while (!stop.IsCancellationRequested)
                     {
                         using var packet = await client.ReadAsync(stop);
@@ -224,10 +236,64 @@ public partial class MessageView : UserControl
         RecipientId.Text = chat.Id.ToString();
         Composer.Text = chat.Draft;
         Notice.Text = "";
-        Messages.Children.Clear();
-        foreach (var line in chat.Lines) Draw(line.Mine, line.Text);
-        History.ScrollToEnd();
+        Render(chat);
         RefreshControls();
+        _ = LoadHistoryAsync(chat);
+    }
+
+    private void Render(Chat chat)
+    {
+        Messages.Children.Clear();
+        foreach (var line in chat.Lines.Values) Draw(line.SenderId == myId, line.Text);
+        History.ScrollToEnd();
+    }
+
+    private async Task LoadHistoryAsync(Chat chat, long? cursor = null)
+    {
+        if (lifetime == null) return;
+        int version = ++historyVersion;
+        loading = true;
+        if (cursor == null) before = null;
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
+        timeout.CancelAfter(TimeSpan.FromSeconds(10));
+        try
+        {
+            var url = $"api/messages/{chat.Id}" + (cursor.HasValue ? $"?before={cursor}" : "");
+            var page = await ApiClient.Http.GetFromJsonAsync<Line[]>(url, timeout.Token);
+            if (version != historyVersion || selected != chat || timeout.IsCancellationRequested || page == null) return;
+
+            // Cùng một message_id có thể đến từ cả API lẫn Socket.
+            double oldHeight = History.ExtentHeight;
+            double offset = History.VerticalOffset;
+            before = page.Length == 50 ? page[0].MessageId : null;
+            if (cursor == null)
+            {
+                // Giữ tin mới nhận trong lúc tải, bỏ trang cũ để con trỏ khớp với đầu danh sách.
+                if (before is long first)
+                    foreach (var id in chat.Lines.Keys.TakeWhile(id => id < first).ToArray())
+                        chat.Lines.Remove(id);
+                foreach (var line in page) chat.Lines[line.MessageId] = line;
+                Render(chat);
+            }
+            else
+            {
+                foreach (var line in page.Reverse())
+                    if (chat.Lines.TryAdd(line.MessageId, line))
+                        Draw(line.SenderId == myId, line.Text, prepend: true);
+                History.UpdateLayout();
+                History.ScrollToVerticalOffset(offset + History.ExtentHeight - oldHeight);
+            }
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or
+            JsonException or NotSupportedException or IOException)
+        {
+            if (version == historyVersion && lifetime?.IsCancellationRequested == false)
+                Notice.Text = "Chưa tải được lịch sử. Hãy mở lại cuộc trò chuyện.";
+        }
+        finally
+        {
+            if (version == historyVersion) loading = false;
+        }
     }
 
     private void Composer_KeyDown(object sender, KeyEventArgs e)
@@ -248,7 +314,13 @@ public partial class MessageView : UserControl
         }
         string text = Composer.Text.Trim();
         if (text.Length == 0) return;
-        var request = new Pending(Guid.NewGuid().ToString("N"), selected.Id, text);
+        // Nếu mất phản hồi, gửi lại cùng nội dung với mã cũ để tránh lưu hai lần.
+        if (selected.RetryText != text || selected.RetryId == null)
+        {
+            selected.RetryId = Guid.NewGuid().ToString("N");
+            selected.RetryText = text;
+        }
+        var request = new Pending(selected.RetryId, selected.Id, text);
         pending = request;
         Notice.Text = "";
         RefreshControls();
@@ -286,13 +358,14 @@ public partial class MessageView : UserControl
                 ConnectionStatus.Text = "Phiên hết hạn. Hãy đăng nhập lại.";
                 return false;
             }
-            Notice.Text = code == "USER_OFFLINE"
-                ? $"ID {failed.PeerId} chưa online. Hãy nhờ người nhận mở mục Tin nhắn."
+            Notice.Text = code == "SAVE_FAILED"
+                ? "Chưa xác nhận lưu tin nhắn. Hãy thử gửi lại."
                 : $"Không thể gửi tới ID {failed.PeerId}. Kiểm tra người nhận.";
             Composer.Focus();
             return true;
         }
         if (type != "PRIVATE_MESSAGE") return true;
+        long messageId = body.GetProperty("messageId").GetInt64();
         long from = body.GetProperty("senderId").GetInt64();
         long to = body.GetProperty("receiverId").GetInt64();
         string? text = body.GetProperty("text").GetString();
@@ -306,26 +379,26 @@ public partial class MessageView : UserControl
             sent.Reply.TrySetResult();
             pending = null;
             chat.Draft = "";
+            chat.RetryId = chat.RetryText = null;
             if (selected == chat && Composer.Text.Trim() == sent.Text) Composer.Clear();
             RefreshControls();
             if (selected == chat) Composer.Focus();
         }
-        chat.Lines.Enqueue((mine, text));
-        if (chat.Lines.Count > 200) chat.Lines.Dequeue();
+        if (!chat.Lines.TryAdd(messageId, new Line(messageId, from, to, text))) return true;
         if (selected == null && string.IsNullOrWhiteSpace(RecipientId.Text)) Contacts.SelectedItem = chat;
         else if (selected == chat)
         {
-            Draw(mine, text);
+            if (messageId == chat.Lines.Keys.Last()) Draw(mine, text);
+            else Render(chat);
             History.ScrollToEnd();
         }
         else if (!mine) chat.Update(chat.Unread + 1);
         return true;
     }
 
-    private void Draw(bool mine, string text)
+    private void Draw(bool mine, string text, bool prepend = false)
     {
-        if (Messages.Children.Count >= 200) Messages.Children.RemoveAt(0);
-        Messages.Children.Add(new Border
+        Messages.Children.Insert(prepend ? 0 : Messages.Children.Count, new Border
         {
             Background = (Brush)FindResource(mine ? "ChatBubbleMine" : "ChatBubbleOther"),
             HorizontalAlignment = mine ? HorizontalAlignment.Right : HorizontalAlignment.Left,

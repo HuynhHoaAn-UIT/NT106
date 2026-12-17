@@ -15,7 +15,10 @@ internal static class PrivateChatTest
         using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(15));
         var ct = stop.Token;
         string secret = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
-        var router = new ChatRouter(new PrivateChat(secret, "test", "desktop", _ => Task.FromResult(true)));
+        var router = new ChatRouter(new PrivateChat(secret, "test", "desktop", _ => Task.FromResult(true),
+            (_, _, text, _) => Task.FromResult(text == "fail"
+                ? new PrivateChat.Receipt(0, default, "SAVE_FAILED")
+                : new PrivateChat.Receipt(123, DateTime.UtcNow))));
         var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         var workers = new List<Task>();
@@ -36,7 +39,7 @@ internal static class PrivateChatTest
 
         async Task Send(TcpClient peer, string type, object body)
         {
-            var frame = ChatRouter.Frame(type, "test-" + type, body);
+            var frame = ChatRouter.Frame(type, Guid.NewGuid().ToString("N"), body);
             await peer.GetStream().WriteAsync(frame, ct);
         }
 
@@ -84,7 +87,10 @@ internal static class PrivateChatTest
             }
 
             await Send(a, "PRIVATE_MESSAGE", new { receiverId = 4, text = "offline" });
-            await Read(a, "ERROR", "USER_OFFLINE");
+            var offline = await Read(a, "PRIVATE_MESSAGE");
+            if (offline.GetProperty("messageId").GetInt64() != 123) throw new InvalidDataException();
+            await Send(a, "PRIVATE_MESSAGE", new { receiverId = 2, text = "fail" });
+            await Read(a, "ERROR", "SAVE_FAILED");
             await Send(a, "PRIVATE_MESSAGE", dm);
             foreach (var peer in new[] { a, b })
             {
@@ -108,6 +114,6 @@ internal static class PrivateChatTest
             listener.Stop();
             await Task.WhenAll(workers);
         }
-        Console.WriteLine("PASS: JWT, private A <-> B, C isolated, offline recipient, public chat.");
+        Console.WriteLine("PASS: JWT, private A <-> B, C isolated, offline receipt, failed save, public chat.");
     }
 }
