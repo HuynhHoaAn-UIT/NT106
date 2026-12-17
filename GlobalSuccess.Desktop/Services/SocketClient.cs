@@ -1,3 +1,5 @@
+using System.Net.Security;
+using System.Security.Authentication;
 using System.Buffers.Binary;
 using System.IO;
 using System.Net.Sockets;
@@ -9,13 +11,30 @@ internal sealed class SocketClient : IDisposable
 {
     private const int MaxFrameBytes = 1024 * 1024;
     private readonly TcpClient socket = new();
+    private Stream stream = Stream.Null;
 
     //Task 30.3 Giữ kết nối Socket hiện tại để có thể đóng từ bất kỳ màn hình nào
     private static SocketClient? _current;
 
     public async Task ConnectAsync(CancellationToken cancellationToken)
     {
-        await socket.ConnectAsync("127.0.0.1", 8085, cancellationToken);
+        var server = ApiClient.Server;
+        await socket.ConnectAsync(server ?? "127.0.0.1", server == null ? 8085 : 8443, cancellationToken);
+        stream = socket.GetStream();
+        if (server != null)
+        {
+            var tls = new SslStream(stream);
+            stream = tls;
+            try
+            {
+                await tls.AuthenticateAsClientAsync(new SslClientAuthenticationOptions
+                    { TargetHost = server }, cancellationToken);
+            }
+            catch (AuthenticationException ex)
+            {
+                throw new IOException("Không xác minh được chứng chỉ máy chủ chat.", ex);
+            }
+        }
         _current = this;
     }
 
@@ -36,12 +55,11 @@ internal sealed class SocketClient : IDisposable
         byte[] frame = new byte[sizeof(int) + json.Length];
         BinaryPrimitives.WriteInt32BigEndian(frame, json.Length);
         json.CopyTo(frame, sizeof(int));
-        await socket.GetStream().WriteAsync(frame, cancellationToken);
+        await stream.WriteAsync(frame, cancellationToken);
     }
 
     public async Task<JsonDocument> ReadAsync(CancellationToken cancellationToken)
     {
-        NetworkStream stream = socket.GetStream();
         byte[] length = new byte[sizeof(int)];
         await stream.ReadExactlyAsync(length, cancellationToken);
         int size = BinaryPrimitives.ReadInt32BigEndian(length);
@@ -55,7 +73,8 @@ internal sealed class SocketClient : IDisposable
 
     public void Dispose()
     {
-        _current = null;
+        if (_current == this) _current = null;
+        stream.Dispose();
         socket.Dispose();
     }
 }

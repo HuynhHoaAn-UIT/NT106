@@ -1,0 +1,2 @@
+Start.cmd text eol=crlf
+deploy/*.sh text eol=lf

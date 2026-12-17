@@ -47,3 +47,9 @@ appsettings.Local.json
 # User uploaded files
 GlobalSuccess.Api/wwwroot/uploads/avatars/*
 !GlobalSuccess.Api/wwwroot/uploads/avatars/.gitkeep
+
+# Private deployment material
+*.pem
+*.pfx
+*.key
+**/appsettings.Production.json

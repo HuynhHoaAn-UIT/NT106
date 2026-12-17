@@ -5,9 +5,10 @@ namespace GlobalSuccess.Desktop.Services
 {
     public static class ApiClient
     {
-        public static HttpClient Http { get; } = new HttpClient
+        internal static string? Server { get; } = Environment.GetEnvironmentVariable("NT106_SERVER");
+        public static HttpClient Http { get; } = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
         {
-            BaseAddress = new Uri("http://localhost:5116/") // Địa chỉ chạy của GlobalSuccess.Api
+            BaseAddress = Server == null ? new Uri("http://localhost:5116/") : new UriBuilder("https", Server, 443).Uri
         };
 
         public static string? SavedToken { get; private set; }

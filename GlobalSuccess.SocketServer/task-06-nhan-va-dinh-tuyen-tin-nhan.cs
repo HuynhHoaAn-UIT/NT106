@@ -1,3 +1,5 @@
+using System.Net.Security;
+using System.Security.Authentication;
 // Mỗi gói gồm 4 byte độ dài big-endian và JSON UTF-8 (xem Task 01).
 // WPF gửi CHAT_JOIN với body.roomId, rồi CHAT_SEND với body.roomId và body.text.
 // Khi kết nối lại, WPF gửi lại CHAT_JOIN. Cùng phòng sẽ nhận CHAT_MESSAGE.
@@ -6,7 +8,7 @@ using System.Buffers.Binary;
 using System.Net.Sockets;
 using System.Text.Json;
 
-internal sealed class ChatRouter(PrivateChat direct)
+internal sealed class ChatRouter(PrivateChat direct, SslStreamCertificateContext? tls = null)
 {
     private const int MaxFrameSize = 1024 * 1024;
     private readonly ChatRooms rooms = new();
@@ -26,7 +28,15 @@ internal sealed class ChatRouter(PrivateChat direct)
                 endpoint = socket.Client.RemoteEndPoint?.ToString();
                 socket.NoDelay = true;
                 socket.Client.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.KeepAlive, true);
-                NetworkStream stream = socket.GetStream();
+                using var encrypted = tls == null ? null : new SslStream(socket.GetStream());
+                if (encrypted != null)
+                {
+                    using var deadline = CancellationTokenSource.CreateLinkedTokenSource(session.Token);
+                    deadline.CancelAfter(TimeSpan.FromSeconds(10));
+                    await encrypted.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
+                        { ServerCertificateContext = tls }, deadline.Token);
+                }
+                Stream stream = (Stream?)encrypted ?? socket.GetStream();
                 Console.WriteLine($"Accepted {endpoint}");
                 writer = client.WriteAsync(stream, session.Token);
 
@@ -58,7 +68,7 @@ internal sealed class ChatRouter(PrivateChat direct)
             {
                 // Socket đã đóng.
             }
-            catch (Exception error) when (error is IOException or SocketException or InvalidDataException)
+            catch (Exception error) when (error is IOException or SocketException or InvalidDataException or AuthenticationException)
             {
                 Console.WriteLine($"Connection error for {endpoint}: {error.Message}");
             }
@@ -91,6 +101,9 @@ internal sealed class ChatRouter(PrivateChat direct)
 
             string? type = header.GetProperty("type").GetString();
             JsonElement body = packet.RootElement.GetProperty("body");
+            // Chỉ bật giao thức nhắn riêng đã xác thực trên cổng công khai.
+            if (tls != null && type is not ("AUTH" or "PRIVATE_MESSAGE"))
+                throw new FormatException();
             if (type is FileProtocol.Begin or FileProtocol.Chunk or FileProtocol.End)
             {
                 try

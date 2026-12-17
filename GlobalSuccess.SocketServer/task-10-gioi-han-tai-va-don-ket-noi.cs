@@ -6,7 +6,7 @@ internal static class SocketLimits
     public static readonly TimeSpan FrameTimeout = TimeSpan.FromSeconds(30);
 
     public static async ValueTask<int> ReadFrameStartAsync(
-        NetworkStream stream, byte[] length, bool uploading, CancellationToken cancellationToken)
+        Stream stream, byte[] length, bool uploading, CancellationToken cancellationToken)
     {
         if (!uploading)
         {
