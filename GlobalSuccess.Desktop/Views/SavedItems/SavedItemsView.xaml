@@ -228,7 +228,7 @@
                     <Button Style="{StaticResource SidebarButtonStyle}">
                         <StackPanel Orientation="Horizontal">
                             <svgc:SvgViewbox
-                                Source="/Assets/Icons/Cộng đồng.svg"
+                                Source="/Assets/Icons/community.svg"
                                 Width="17" Height="17"
                                 Margin="0,0,12,0"/>
                             <TextBlock Text="Cộng đồng"
@@ -239,7 +239,7 @@
                     <Button Style="{StaticResource SidebarButtonStyle}">
                         <StackPanel Orientation="Horizontal">
                             <svgc:SvgViewbox
-                                Source="/Assets/Icons/Tin nhắn.svg"
+                                Source="/Assets/Icons/message.svg"
                                 Width="17" Height="17"
                                 Margin="0,0,12,0"/>
                             <TextBlock Text="Tin nhắn"
@@ -250,7 +250,7 @@
                     <Button Style="{StaticResource SidebarButtonStyle}">
                         <StackPanel Orientation="Horizontal">
                             <svgc:SvgViewbox
-                                Source="/Assets/Icons/Tài khoản.svg"
+                                Source="/Assets/Icons/account.svg"
                                 Width="17" Height="17"
                                 Margin="0,0,12,0"/>
                             <TextBlock Text="Tài khoản"
@@ -297,7 +297,7 @@
                     <Button Style="{StaticResource SidebarButtonStyle}">
                         <StackPanel Orientation="Horizontal">
                             <svgc:SvgViewbox
-                                Source="/Assets/Icons/Đăng xuất.svg"
+                                Source="/Assets/Icons/log_out.svg"
                                 Width="17" Height="17"
                                 Margin="0,0,12,0"/>
                             <TextBlock Text="Đăng xuất"
@@ -308,7 +308,7 @@
                     <Button Style="{StaticResource SidebarButtonStyle}">
                         <StackPanel Orientation="Horizontal">
                             <svgc:SvgViewbox
-                                Source="/Assets/Icons/Cài đặt.svg"
+                                Source="/Assets/Icons/setting.svg"
                                 Width="17" Height="17"
                                 Margin="0,0,12,0"/>
                             <TextBlock Text="Cài đặt tài khoản"
@@ -362,7 +362,7 @@
                                        FontWeight="SemiBold"
                                        Foreground="#0F172A"/>
 
-                            <TextBlock Text="Người hướng dẫn"
+                            <TextBlock Text="Bạn"
                                        FontFamily="Inter"
                                        FontSize="9"
                                        Foreground="#64748B"
@@ -442,7 +442,7 @@
 
                             <svgc:SvgViewbox
                                 Grid.Column="0"
-                                Source="/Assets/Icons/Biểu tượng tìm kiếm.svg"
+                                Source="/Assets/Icons/find.svg"
                                 Width="15" Height="15"
                                 HorizontalAlignment="Center"
                                 VerticalAlignment="Center"/>
@@ -456,7 +456,7 @@
                     <!-- NOTIFICATION -->
                     <svgc:SvgViewbox
                         Grid.Column="2"
-                        Source="/Assets/Icons/Thông báo.svg"
+                        Source="/Assets/Icons/bell.svg"
                         Width="20" Height="20"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"/>
@@ -542,7 +542,7 @@
 
                             <svgc:SvgViewbox
                                 Grid.Column="0"
-                                Source="/Assets/Icons/Biểu tượng tìm kiếm.svg"
+                                Source="/Assets/Icons/find.svg"
                                 Width="15" Height="15"
                                 HorizontalAlignment="Center"
                                 VerticalAlignment="Center"/>

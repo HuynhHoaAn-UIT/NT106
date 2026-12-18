@@ -81,7 +81,7 @@ namespace GlobalSuccess.Desktop.Views.Authentication
                     if (result != null && !string.IsNullOrEmpty(result.Token))
                     {
                         // Lưu Token và tự động gắn vào Header
-                        ApiClient.SetBearerToken(result.Token);
+                        ApiClient.SetBearerToken(result.Token, result.Role);
 
                         MessageBox.Show("Đăng nhập thành công!", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Information);
 
@@ -116,6 +116,7 @@ namespace GlobalSuccess.Desktop.Views.Authentication
     // Khai báo model nhận dữ liệu Token từ API trả về
     public class LoginResult
     {
+        public string Role { get; set; } = "User";
         public string Token { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
     }

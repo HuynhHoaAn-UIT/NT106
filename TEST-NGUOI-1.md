@@ -1,0 +1,37 @@
+# Kiểm thử phần người 1 trên Windows
+
+Dùng .NET 10 SDK và cấu hình cũ của nhóm. Chạy `.\Start.cmd -Clients 2` tại thư mục gốc để build, mở API trên cổng 5116, Socket Server trên cổng 8085 và hai cửa sổ Desktop. Giữ terminal mở. Nhấn Enter tại terminal để dừng máy chủ sau khi test.
+
+Nếu máy cũ lưu cấu hình trong User Secrets, bản clone dùng lại cùng UserSecretsId. Nếu nhóm dùng appsettings.Local.json thì chép riêng file từ thư mục cũ sang cạnh Start.cmd. Không commit file này.
+
+## Kiểm tra database trước khi thử
+
+Chạy trên VM bằng tài khoản quản trị database. Lệnh chỉ đọc.
+
+```bash
+sudo mysql globalsuccess_db -e "SHOW COLUMNS FROM Users WHERE Field IN ('role','is_mentor','is_student'); SHOW COLUMNS FROM Scholarships; SELECT COUNT(*) AS active_admins FROM Users WHERE role='Admin' AND status='ACTIVE';"
+```
+
+Cần đủ ba cột trên và các cột scholarship_id, title, description, created_by, created_at của Scholarships. Nếu chưa có Admin, người quản trị chọn một tài khoản test đã đăng ký và được phép cấp quyền. Thay email ví dụ bằng đúng email đó trước khi chạy trên VM.
+
+```bash
+sudo mysql globalsuccess_db -e "UPDATE Users SET role='Admin' WHERE email='admin-test@example.com' AND status='ACTIVE' AND role='User' LIMIT 1; SELECT ROW_COUNT() AS changed;"
+```
+
+Đăng nhập lại sau khi đổi quyền. Nếu chỉ cấp tạm, đổi lại role thành User cho đúng tài khoản đó sau khi kiểm thử.
+
+## Hai cửa sổ, hai tài khoản khác nhau
+
+1. Đăng nhập Admin ở cửa sổ A và User ở B. Chỉ A thấy nút thêm, sửa và xóa.
+2. A tạo một học bổng thử có tiêu đề riêng và mô tả tiếng Việt. B bấm Làm mới, tìm tên, xem chi tiết, quay lại. A sửa mô tả. B làm mới và kiểm tra nội dung mới.
+3. B vào Tài khoản → Trạng thái Mentor / Student. Thử từng lựa chọn rồi chọn cả hai. Lưu và đăng nhập lại để kiểm tra. Thử bỏ cả hai, ứng dụng phải yêu cầu chọn ít nhất một.
+4. Mở Trung tâm hỗ trợ và kiểm tra địa chỉ email. Thử đổi tên trong Cài đặt tài khoản, đăng bài và nhắn tin giữa A với B. Kiểm tra lại lịch sử sau khi đăng nhập lại.
+5. A thử hủy xóa rồi xác nhận xóa đúng học bổng vừa tạo. B làm mới để kiểm tra. Khóa ngoại của nhóm có thể xóa cả đơn và lượt lưu liên quan.
+6. Đăng xuất A rồi đăng nhập User ở cùng cửa sổ, kiểm tra không còn nút Admin. Nếu thử OTP hoặc khôi phục, chỉ dùng tài khoản test có hộp thư truy cập được.
+
+## Bàn giao
+
+- Trang chủ dùng ScholarshipItem.ScholarshipId. Trang chi tiết nhận ID qua hàm tạo ScholarshipDetailView(long scholarshipId) và có thuộc tính ScholarshipId.
+- API học bổng dùng GET và POST tại /api/scholarships, GET, PUT và DELETE tại /api/scholarships/{id}. Dữ liệu gửi gồm title, description. API kiểm tra quyền ghi.
+- GET và PUT tại /api/user/participation dùng isMentor và isStudent. Hai lựa chọn độc lập với quyền Admin và trạng thái ACTIVE hoặc DELETED.
+- Chức năng ứng tuyển, bookmark và thông báo do các thành viên khác tích hợp sau.

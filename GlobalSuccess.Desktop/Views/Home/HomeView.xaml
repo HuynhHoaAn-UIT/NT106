@@ -685,7 +685,7 @@
                                Foreground="#0F172A"
                                Margin="0,0,0,5"/>
 
-                    <TextBlock Text="Chào Daphne, chúc bạn một ngày tốt lành!"
+                    <TextBlock x:Name="HomeSubtitle" Text="Tìm kiếm theo tên hoặc nội dung học bổng."
                                FontFamily="Inter"
                                FontSize="12"
                                Foreground="#64748B"
@@ -761,7 +761,7 @@
                                                  FontSize="12"
                                                  Foreground="#64748B"
                                                  VerticalContentAlignment="Center"
-                                                 Text="Tìm kiếm học bổng..."/>
+                                                 x:Name="ScholarshipSearch" TextChanged="SearchChanged" ToolTip="Tìm theo tên hoặc mô tả"/>
 
                                     </Grid>
 
@@ -782,439 +782,45 @@
                     </Border>
 
                     <!-- ================================= -->
-                    <!-- FILTERS -->
-                    <!-- ================================= -->
-
-                    <WrapPanel Margin="0,0,0,22">
-
-                        <!-- COUNTRY -->
-                        <Border Width="230"
-                                Height="38"
-                                Background="White"
-                                BorderBrush="#E2E8F0"
-                                BorderThickness="1"
-                                CornerRadius="9"
-                                Margin="0,0,10,8">
-
-                            <Grid>
-
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="32"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-
-                                <svgc:SvgViewbox
-                                    Grid.Column="0"
-                                    Source="/Assets/Icons/find.svg"
-                                    Width="15"
-                                    Height="15"
-                                    HorizontalAlignment="Center"
-                                    VerticalAlignment="Center"/>
-
-                                <TextBox Grid.Column="1"
-                                         BorderThickness="0"
-                                         Background="Transparent"
-                                         FontFamily="Inter"
-                                         FontSize="11"
-                                         VerticalContentAlignment="Center"
-                                         Text="Quốc gia"/>
-
-                            </Grid>
-
-                        </Border>
-
-                        <!-- DEGREE -->
-                        <Button Style="{StaticResource FilterButtonStyle}"
-                                Margin="0,0,10,8">
-
-                            <StackPanel Orientation="Horizontal">
-
-                                <TextBlock Text="Bậc học"
-                                           VerticalAlignment="Center"/>
-
-                                <svgc:SvgViewbox
-                                    Source="/Assets/Icons/ChevronDown.svg"
-                                    Width="12"
-                                    Height="12"
-                                    Margin="8,0,0,0"/>
-
-                            </StackPanel>
-
-                        </Button>
-
-                        <!-- MAJOR -->
-                        <Button Style="{StaticResource FilterButtonStyle}"
-                                Margin="0,0,10,8">
-
-                            <StackPanel Orientation="Horizontal">
-
-                                <TextBlock Text="Ngành học"
-                                           VerticalAlignment="Center"/>
-
-                                <svgc:SvgViewbox
-                                    Source="/Assets/Icons/ChevronDown.svg"
-                                    Width="12"
-                                    Height="12"
-                                    Margin="8,0,0,0"/>
-
-                            </StackPanel>
-
-                        </Button>
-
-                        <!-- SPONSOR -->
-                        <Button Style="{StaticResource FilterButtonStyle}"
-                                Margin="0,0,10,8">
-
-                            <StackPanel Orientation="Horizontal">
-
-                                <TextBlock Text="Tài trợ"
-                                           VerticalAlignment="Center"/>
-
-                                <svgc:SvgViewbox
-                                    Source="/Assets/Icons/ChevronDown.svg"
-                                    Width="12"
-                                    Height="12"
-                                    Margin="8,0,0,0"/>
-
-                            </StackPanel>
-
-                        </Button>
-
-                        <!-- DEADLINE -->
-                        <Button Style="{StaticResource FilterButtonStyle}"
-                                Margin="0,0,10,8">
-
-                            <StackPanel Orientation="Horizontal">
-
-                                <TextBlock Text="Hạn nộp"
-                                           VerticalAlignment="Center"/>
-
-                                <svgc:SvgViewbox
-                                    Source="/Assets/Icons/ChevronDown.svg"
-                                    Width="12"
-                                    Height="12"
-                                    Margin="8,0,0,0"/>
-
-                            </StackPanel>
-
-                        </Button>
-
-                        <!-- RESET FILTER -->
-                        <Button Content="Đặt lại"
-                                Style="{StaticResource TextButtonStyle}"
-                                FontSize="11"
-                                VerticalAlignment="Center"
-                                Margin="0,0,0,8"/>
-
-                    </WrapPanel>
-
-                    <!-- ================================= -->
-                    <!-- SCHOLARSHIP SECTION HEADER -->
-                    <!-- ================================= -->
-
-                    <Grid Margin="0,0,0,16">
-
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-
-                        <TextBlock Grid.Column="0"
-                                   Text="Học bổng phù hợp với bạn"
-                                   FontFamily="Suez One"
-                                   FontSize="19"
-                                   Foreground="#0F172A"
-                                   VerticalAlignment="Center"/>
-
-                        <Button Grid.Column="1"
-                                Style="{StaticResource FilterButtonStyle}">
-
-                            <StackPanel Orientation="Horizontal">
-
-                                <TextBlock Text="Sắp xếp"
-                                           VerticalAlignment="Center"/>
-
-                                <svgc:SvgViewbox
-                                    Source="/Assets/Icons/ChevronDown.svg"
-                                    Width="12"
-                                    Height="12"
-                                    Margin="8,0,0,0"/>
-
-                            </StackPanel>
-
-                        </Button>
-
-                    </Grid>
-
-                    <!-- ================================= -->
-                    <!-- SCHOLARSHIP CARDS -->
-                    <!-- ================================= -->
-
-                    <Grid>
-
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-
-                        <!-- CARD 1: OXFORD EXCELLENCE -->
-                        <Border Grid.Row="0"
-                                Grid.Column="0"
-                                Background="White"
-                                BorderBrush="#E2E8F0"
-                                BorderThickness="1"
-                                CornerRadius="12"
-                                Padding="20"
-                                Margin="0,0,12,14">
-
-                            <StackPanel>
-
-                                <Grid Margin="0,0,0,8">
-
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-
-                                    <TextBlock Grid.Column="0"
-                                               Text="◈ UNIVERSITY OF OXFORD"
-                                               FontFamily="Inter"
-                                               FontSize="9"
-                                               FontWeight="Bold"
-                                               Foreground="#64748B"
-                                               VerticalAlignment="Center"
-                                               Margin="0,0,14,0"/>
-
-                                    <Border Grid.Column="1"
-                                            Background="#E8F7EE"
-                                            CornerRadius="10"
-                                            Padding="8,3"
-                                            HorizontalAlignment="Left">
-
-                                        <TextBlock Text="Đang mở"
-                                                   FontFamily="Inter"
-                                                   FontSize="9"
-                                                   Foreground="#15803D"/>
-
-                                    </Border>
-
-                                </Grid>
-
-                                <TextBlock Text="Global Excellence Scholarship"
-                                           FontFamily="Suez One"
-                                           FontSize="17"
-                                           Foreground="#0F172A"
-                                           Margin="0,0,0,12"/>
-
-                                <TextBlock Text="Aurora University · Học bổng mẫu"
-                                           FontFamily="Inter"
-                                           FontSize="11"
-                                           Foreground="#64748B"
-                                           Margin="0,0,0,15"/>
-
-                                <TextBlock Text="17/10/2026"
-                                           FontFamily="Inter"
-                                           FontSize="11"
-                                           FontWeight="SemiBold"
-                                           Foreground="#0F172A"
-                                           Margin="0,0,0,12"/>
-
-                                <TextBlock Text="Toàn bộ học phí + Trợ cấp"
-                                           FontFamily="Inter"
-                                           FontSize="11"
-                                           Foreground="#64748B"
-                                           Margin="0,0,0,15"/>
-
-                                <Grid>
-
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="95"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-
-                                    <Button Grid.Column="0"
-                                            Content="+ Theo dõi"
-                                            Style="{StaticResource PrimaryButtonStyle}"
-                                            Margin="0,0,8,0"/>
-
-                                    <Button Grid.Column="1"
-                                            Content="Tìm người hướng dẫn học bổng này"
-                                            Style="{StaticResource OutlineButtonStyle}"/>
-
-                                </Grid>
-
-                            </StackPanel>
-
-                        </Border>
-
-                        <!-- CARD 2: RHODES -->
-                        <Border Grid.Row="0"
-                                Grid.Column="1"
-                                Background="White"
-                                BorderBrush="#E2E8F0"
-                                BorderThickness="1"
-                                CornerRadius="12"
-                                Padding="20"
-                                Margin="4,0,0,14">
-
-                            <StackPanel>
-
-                                <Grid Margin="0,0,0,8">
-
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-
-                                    <TextBlock Grid.Column="0"
-                                               Text="◈ UNIVERSITY OF OXFORD"
-                                               FontFamily="Inter"
-                                               FontSize="9"
-                                               FontWeight="Bold"
-                                               Foreground="#64748B"
-                                               VerticalAlignment="Center"
-                                               Margin="0,0,14,0"/>
-
-                                    <Border Grid.Column="1"
-                                            Background="#EEEDFA"
-                                            CornerRadius="10"
-                                            Padding="8,3"
-                                            HorizontalAlignment="Left">
-
-                                        <TextBlock Text="Đã theo dõi"
-                                                   FontFamily="Inter"
-                                                   FontSize="9"
-                                                   Foreground="#211B70"/>
-
-                                    </Border>
-
-                                </Grid>
-
-                                <TextBlock Text="Học bổng Toàn phần Rhodes tại Oxford"
-                                           FontFamily="Suez One"
-                                           FontSize="17"
-                                           Foreground="#0F172A"
-                                           TextWrapping="Wrap"
-                                           Margin="0,0,0,12"/>
-
-                                <TextBlock Text="Anh Quốc"
-                                           FontFamily="Inter"
-                                           FontSize="11"
-                                           Foreground="#64748B"
-                                           Margin="0,0,0,15"/>
-
-                                <TextBlock Text="Còn 12 ngày"
-                                           FontFamily="Inter"
-                                           FontSize="11"
-                                           FontWeight="SemiBold"
-                                           Foreground="#0F172A"
-                                           Margin="0,0,0,12"/>
-
-                                <TextBlock Text="Học bổng đã theo dõi"
-                                           FontFamily="Inter"
-                                           FontSize="11"
-                                           Foreground="#64748B"
-                                           Margin="0,0,0,15"/>
-
-                                <Grid>
-
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="100"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-
-                                    <Button Grid.Column="0"
-                                            Content="Xem chi tiết"
-                                            Style="{StaticResource PrimaryButtonStyle}"
-                                            Margin="0,0,8,0"/>
-
-                                    <Button Grid.Column="1"
-                                            Content="Bỏ theo dõi"
-                                            Style="{StaticResource OutlineButtonStyle}"/>
-
-                                </Grid>
-
-                            </StackPanel>
-
-                        </Border>
-
-                        <!-- CARD 3: FULBRIGHT -->
-                        <Border Grid.Row="1"
-                                Grid.Column="0"
-                                Background="White"
-                                BorderBrush="#E2E8F0"
-                                BorderThickness="1"
-                                CornerRadius="12"
-                                Padding="20"
-                                Margin="0,0,12,0">
-
-                            <StackPanel>
-
-                                <TextBlock Text="Học bổng Thạc sĩ Fulbright Việt Nam"
-                                           FontFamily="Suez One"
-                                           FontSize="17"
-                                           Foreground="#0F172A"
-                                           TextWrapping="Wrap"
-                                           Margin="0,0,0,12"/>
-
-                                <TextBlock Text="Hoa Kỳ · Còn 45 ngày"
-                                           FontFamily="Inter"
-                                           FontSize="11"
-                                           Foreground="#64748B"
-                                           Margin="0,0,0,16"/>
-
-                                <Button Content="Xem chi tiết"
-                                        Style="{StaticResource OutlineButtonStyle}"/>
-
-                            </StackPanel>
-
-                        </Border>
-
-                        <!-- CARD 4: MEXT -->
-                        <Border Grid.Row="1"
-                                Grid.Column="1"
-                                Background="White"
-                                BorderBrush="#E2E8F0"
-                                BorderThickness="1"
-                                CornerRadius="12"
-                                Padding="20"
-                                Margin="4,0,0,0">
-
-                            <StackPanel>
-
-                                <TextBlock Text="The Japanese Government (MEXT) Scholarship"
-                                           FontFamily="Suez One"
-                                           FontSize="17"
-                                           Foreground="#0F172A"
-                                           TextWrapping="Wrap"
-                                           Margin="0,0,0,12"/>
-
-                                <TextBlock Text="Nhật Bản"
-                                           FontFamily="Inter"
-                                           FontSize="11"
-                                           Foreground="#64748B"
-                                           Margin="0,0,0,16"/>
-
-                                <Button Content="Tìm người hướng dẫn"
-                                        Style="{StaticResource OutlineButtonStyle}"/>
-
-                            </StackPanel>
-
-                        </Border>
-
-                    </Grid>
-
+                    <DockPanel Margin="0,0,0,16">
+                        <Button x:Name="AddScholarship" DockPanel.Dock="Right" Width="160"
+                                Visibility="Collapsed" Click="Add_Click" Content="+ Thêm học bổng"
+                                Style="{StaticResource PrimaryButtonStyle}"/>
+                        <Button DockPanel.Dock="Right" Width="98" Margin="0,0,12,0"
+                                Click="Refresh_Click" Content="Làm mới" Style="{StaticResource OutlineButtonStyle}"/>
+                        <TextBlock Text="Danh sách học bổng" VerticalAlignment="Center"
+                                   FontSize="19" Foreground="#0F172A" FontWeight="SemiBold"/>
+                    </DockPanel>
+                    <TextBlock x:Name="ListStatus" Foreground="#475569" TextWrapping="Wrap"/>
+                    <ItemsControl x:Name="ScholarshipList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Padding="22" CornerRadius="12" Margin="0,0,0,14"
+                                        Background="White" BorderBrush="#E2E8F0" BorderThickness="1">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding Title}" Foreground="#211B70" FontSize="18"
+                                                   TextWrapping="Wrap" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding Description}" TextWrapping="Wrap" MaxHeight="66"
+                                                   TextTrimming="CharacterEllipsis" LineHeight="22"
+                                                   Foreground="#475569" Margin="0,8,0,16"/>
+                                        <DockPanel>
+                                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right"
+                                                        Visibility="{Binding AdminVisibility}">
+                                                <Button Content="Sửa" Width="78" Click="Edit_Click"
+                                                        Style="{StaticResource OutlineButtonStyle}"/>
+                                                <Button Content="Xóa" Width="78" Margin="8,0,0,0" Click="Delete_Click"
+                                                        Style="{StaticResource OutlineButtonStyle}" Foreground="#B91C1C"/>
+                                            </StackPanel>
+                                            <Button HorizontalAlignment="Left" Content="Xem chi tiết" Width="125"
+                                                    Click="Detail_Click" Style="{StaticResource PrimaryButtonStyle}"/>
+                                        </DockPanel>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </StackPanel>
-
             </ScrollViewer>
-
         </Grid>
-
     </Grid>
-
 </UserControl>

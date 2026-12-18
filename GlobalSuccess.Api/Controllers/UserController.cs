@@ -51,6 +51,36 @@ namespace GlobalSuccess.Api.Controllers
             return Ok(user);
         }
 
+        public sealed record Participation(bool IsMentor, bool IsStudent);
+
+        [HttpGet("participation")]
+        public async Task<IActionResult> GetParticipation()
+        {
+            if (!long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id))
+                return Unauthorized();
+            await using var db = new MySqlConnection(_connectionString);
+            var result = await db.QuerySingleOrDefaultAsync(
+                "SELECT is_mentor AS isMentor, is_student AS isStudent FROM Users WHERE user_id=@id AND status='ACTIVE'",
+                new { id });
+            if (result == null) return NotFound();
+            return Ok(new Participation(Convert.ToBoolean(result.isMentor), Convert.ToBoolean(result.isStudent)));
+        }
+
+        [HttpPut("participation")]
+        public async Task<IActionResult> SetParticipation(Participation input)
+        {
+            if (!input.IsMentor && !input.IsStudent)
+                return BadRequest("Chọn Mentor, Student hoặc cả hai.");
+            if (!long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id))
+                return Unauthorized();
+            await using var db = new MySqlConnection(_connectionString);
+            await db.ExecuteAsync("""
+                UPDATE Users SET is_mentor=@IsMentor, is_student=@IsStudent
+                WHERE user_id=@id AND status='ACTIVE'
+                """, new { input.IsMentor, input.IsStudent, id });
+            return NoContent();
+        }
+
         // 2. API CẬP NHẬT HỒ SƠ: PUT /api/user/profile
         [HttpPut("profile")]
         public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileRequest request)

@@ -18,7 +18,7 @@ namespace GlobalSuccess.Desktop.Views.Account
 
         private async void UserControl_Loaded(object sender, RoutedEventArgs e)
         {
-            await LoadUserProfileAsync();
+            await Task.WhenAll(LoadUserProfileAsync(), LoadParticipation());
         }
 
         // Tải thông tin hồ sơ người dùng từ REST API
@@ -112,6 +112,76 @@ namespace GlobalSuccess.Desktop.Views.Account
                 return parts[0].Length >= 2 ? parts[0].Substring(0, 2).ToUpper() : parts[0].ToUpper();
 
             return $"{char.ToUpper(parts[^2][0])}{char.ToUpper(parts[^1][0])}";
+        }
+
+        private sealed record Participation(bool IsMentor, bool IsStudent);
+        private Participation? current;
+
+        private void ShowParticipation(Participation value)
+        {
+            current = value;
+            ParticipationBadge.Text = SidebarParticipation.Text = (value.IsMentor, value.IsStudent) switch
+            {
+                (true, true) => "Mentor · Student",
+                (true, false) => "Mentor",
+                (false, true) => "Student",
+                _ => "Chưa chọn"
+            };
+        }
+
+        private async Task LoadParticipation()
+        {
+            try
+            {
+                var value = await ApiClient.Http.GetFromJsonAsync<Participation>("api/user/participation");
+                if (value != null) ShowParticipation(value);
+            }
+            catch (Exception)
+            {
+                ParticipationBadge.Text = "Chưa tải được trạng thái";
+            }
+        }
+
+        private async void ToggleParticipation(object sender, RoutedEventArgs e)
+        {
+            if (ParticipationPanel.IsVisible)
+            {
+                ParticipationPanel.Visibility = Visibility.Collapsed;
+                return;
+            }
+            if (current == null) await LoadParticipation();
+            if (current == null)
+            {
+                MessageBox.Show("Không tải được trạng thái. Kiểm tra kết nối và hai cột is_mentor, is_student.");
+                return;
+            }
+            Mentor.IsChecked = current.IsMentor;
+            Student.IsChecked = current.IsStudent;
+            ParticipationPanel.Visibility = Visibility.Visible;
+            ParticipationPanel.BringIntoView();
+        }
+
+        private async void SaveParticipation(object sender, RoutedEventArgs e)
+        {
+            var value = new Participation(Mentor.IsChecked == true, Student.IsChecked == true);
+            if (!value.IsMentor && !value.IsStudent)
+            {
+                MessageBox.Show("Chọn Mentor, Student hoặc cả hai.");
+                return;
+            }
+            SaveStatus.IsEnabled = false;
+            try
+            {
+                using var result = await ApiClient.Http.PutAsJsonAsync("api/user/participation", value);
+                result.EnsureSuccessStatusCode();
+                ShowParticipation(value);
+                ParticipationPanel.Visibility = Visibility.Collapsed;
+            }
+            catch (Exception)
+            {
+                MessageBox.Show("Chưa lưu được trạng thái. Vui lòng thử lại.");
+            }
+            finally { SaveStatus.IsEnabled = true; }
         }
 
         private void BtnHome_Click(object sender, RoutedEventArgs e)

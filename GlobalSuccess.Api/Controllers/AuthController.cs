@@ -73,8 +73,19 @@ namespace GlobalSuccess.Api.Controllers
             await connection.OpenAsync();
 
             // Tìm user theo Email trong MySQL Azure (lấy thêm cột status cho Task 30.1)
-            string querySql = "SELECT user_id, email, password_hash, full_name, status FROM Users WHERE email = @Email LIMIT 1";
-            var user = await connection.QuerySingleOrDefaultAsync<dynamic>(querySql, new { request.Email });
+            string querySql = "SELECT user_id, email, password_hash, full_name, status, `role` AS account_role FROM Users WHERE email = @Email LIMIT 1";
+            dynamic? user;
+            try
+            {
+                user = await connection.QuerySingleOrDefaultAsync<dynamic>(querySql, new { request.Email });
+            }
+            catch (MySqlException e) when (e.Number == 1054)
+            {
+                // An older lab database can still sign in, with no admin privileges.
+                user = await connection.QuerySingleOrDefaultAsync<dynamic>(
+                    "SELECT user_id, email, password_hash, full_name, status, 'User' AS account_role FROM Users WHERE email = @Email LIMIT 1",
+                    new { request.Email });
+            }
 
             if (user == null)
                 return Unauthorized("Email hoặc Mật khẩu không chính xác.");
@@ -90,11 +101,13 @@ namespace GlobalSuccess.Api.Controllers
                 return Unauthorized("Email hoặc Mật khẩu không chính xác.");
 
             // Sinh chuỗi JWT Token (Task 26)
-            string token = _jwtService.CreateToken((long)user.user_id, (string)user.email, (string)user.full_name, (string)user.password_hash);
+            string role = (string?)user.account_role == "Admin" ? "Admin" : "User";
+            string token = _jwtService.CreateToken((long)user.user_id, (string)user.email, (string)user.full_name, (string)user.password_hash, role);
 
             return Ok(new AuthResponse
             {
                 Token = token,
+                Role = role,
                 UserId = (long)user.user_id,
                 Email = (string)user.email,
                 FullName = (string)user.full_name
@@ -213,6 +226,7 @@ namespace GlobalSuccess.Api.Controllers
 
     public class AuthResponse
     {
+        public string Role { get; set; } = "User";
         public string Token { get; set; } = string.Empty;
         public long UserId { get; set; }
         public string Email { get; set; } = string.Empty;

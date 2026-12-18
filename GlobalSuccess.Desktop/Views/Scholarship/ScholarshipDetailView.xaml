@@ -287,7 +287,7 @@
                                  VerticalAlignment="Center"/>
 
                         <TextBlock Grid.Column="0"
-                                   Text="KL"
+                                   Text="GS"
                                    FontFamily="Inter"
                                    FontSize="11"
                                    FontWeight="Bold"
@@ -298,7 +298,7 @@
                         <StackPanel Grid.Column="1"
                                     VerticalAlignment="Center"
                                     Margin="8,0,0,0">
-                            <TextBlock Text="Nguyễn Kim Loan"
+                            <TextBlock x:Name="AccountName" Text="Bạn"
                                        FontFamily="Inter"
                                        FontSize="10"
                                        FontWeight="SemiBold"
@@ -401,247 +401,19 @@
                 </Grid>
             </Border>
 
-            <!-- DETAIL CONTENT -->
-            <ScrollViewer Grid.Row="1"
-                          VerticalScrollBarVisibility="Auto"
-                          HorizontalScrollBarVisibility="Disabled">
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Margin="32,22,32,28">
-
-                    <!-- PAGE TITLE -->
-                    <Grid Margin="0,0,0,16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-
-                        <TextBlock Text="Chi tiết học bổng"
-                                   FontFamily="Suez One"
-                                   FontSize="28"
-                                   Foreground="#0F172A"
-                                   VerticalAlignment="Center"/>
-
-                        <Button Grid.Column="1"
-                                Content="Chia sẻ học bổng"
-                                Style="{StaticResource OutlineButtonStyle}"
-                                Width="120"
-                                Height="36"/>
-                    </Grid>
-
-                    <!-- CAMPUS BANNER -->
-                    <Border Height="280"
-                            CornerRadius="12"
-                            ClipToBounds="True"
-                            Background="#D8E2F1"
-                            Margin="0,0,0,22">
-                        <svgc:SvgViewbox Source="/Assets/Icons/campus.svg"
-                                         Stretch="UniformToFill"
-                                         HorizontalAlignment="Stretch"
-                                         VerticalAlignment="Stretch"/>
+                    <Button HorizontalAlignment="Left" Content="← Danh sách học bổng"
+                            Style="{StaticResource OutlineButtonStyle}" Width="180" Click="Back_Click"/>
+                    <Border Padding="30" Background="White" CornerRadius="12" Margin="0,20,0,0">
+                        <StackPanel>
+                            <TextBlock x:Name="Heading" Text="Đang tải học bổng…" TextWrapping="Wrap"
+                                       FontSize="25" FontWeight="Bold" Foreground="#211B70"/>
+                            <TextBlock x:Name="DateLabel" Foreground="#64748B" Margin="0,8,0,22"/>
+                            <TextBlock x:Name="Body" TextWrapping="Wrap" Foreground="#1E293B"
+                                       FontSize="15" LineHeight="25"/>
+                        </StackPanel>
                     </Border>
-
-                    <!-- INFORMATION COLUMNS -->
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="1.7*"/>
-                            <ColumnDefinition Width="0.9*"/>
-                        </Grid.ColumnDefinitions>
-
-                        <!-- LEFT: SCHOLARSHIP DESCRIPTION -->
-                        <Border Grid.Column="0"
-                                Background="White"
-                                BorderBrush="#E2E8F0"
-                                BorderThickness="1"
-                                CornerRadius="12"
-                                Padding="22"
-                                Margin="0,0,12,0">
-
-                            <StackPanel>
-                                <!-- STATUS -->
-                                <StackPanel Orientation="Horizontal"
-                                            Margin="0,0,0,12">
-                                    <Border Background="#E8F7EE"
-                                            CornerRadius="10"
-                                            Padding="9,4"
-                                            Margin="0,0,8,0">
-                                        <TextBlock Text="Đang mở"
-                                                   FontFamily="Inter"
-                                                   FontSize="10"
-                                                   Foreground="#15803D"/>
-                                    </Border>
-
-                                    <Border Background="#FFF4E5"
-                                            CornerRadius="10"
-                                            Padding="9,4">
-                                        <TextBlock Text="Đóng đơn sau 5 ngày"
-                                                   FontFamily="Inter"
-                                                   FontSize="10"
-                                                   Foreground="#C77700"/>
-                                    </Border>
-                                </StackPanel>
-
-                                <!-- TITLE -->
-                                <TextBlock Text="Global Excellence Scholarship"
-                                           FontFamily="Suez One"
-                                           FontSize="25"
-                                           Foreground="#0F172A"
-                                           TextWrapping="Wrap"
-                                           Margin="0,0,0,10"/>
-
-                                <TextBlock Text="Aurora University · Học bổng mẫu"
-                                           FontFamily="Inter"
-                                           FontSize="12"
-                                           Foreground="#64748B"
-                                           Margin="0,0,0,16"/>
-
-                                <Border Height="1"
-                                        Background="#E2E8F0"
-                                        Margin="0,0,0,16"/>
-
-                                <!-- INTRODUCTION -->
-                                <TextBlock Text="Giới thiệu học bổng"
-                                           FontFamily="Suez One"
-                                           FontSize="17"
-                                           Foreground="#0F172A"
-                                           Margin="0,0,0,12"/>
-
-                                <TextBlock
-                                    Text="Học bổng mẫu này hỗ trợ sinh viên quốc tế tìm kiếm chương trình đại học hoặc sau đại học toàn thời gian tại Aurora University. Ứng viên cần thể hiện thành tích học tập xuất sắc và sự tham gia cộng đồng."
-                                    FontFamily="Inter"
-                                    FontSize="12"
-                                    Foreground="#64748B"
-                                    TextWrapping="Wrap"
-                                    LineHeight="20"
-                                    Margin="0,0,0,12"/>
-
-                                <TextBlock
-                                    Text="Nộp bằng điểm, bài giới thiệu bản thân, hai thư giới thiệu và minh chứng nhập học trước ngày 17 tháng Mười, 2026. Hồ sơ cần trình bày rõ học phí và các chi phí sinh hoạt hàng tháng trong thời gian học, với điều kiện duy trì tiến độ học tập đạt yêu cầu."
-                                    FontFamily="Inter"
-                                    FontSize="12"
-                                    Foreground="#64748B"
-                                    TextWrapping="Wrap"
-                                    LineHeight="20"
-                                    Margin="0,0,0,18"/>
-
-                                <Border Height="1"
-                                        Background="#E2E8F0"
-                                        Margin="0,0,0,16"/>
-
-                                <!-- ADDITIONAL INFORMATION -->
-                                <TextBlock Text="Điều kiện ứng tuyển"
-                                           FontFamily="Suez One"
-                                           FontSize="17"
-                                           Foreground="#0F172A"
-                                           Margin="0,0,0,10"/>
-
-                                <TextBlock
-                                    Text="• Có thành tích học tập tốt.&#10;• Đáp ứng điều kiện tuyển sinh của trường.&#10;• Có khả năng sử dụng tiếng Anh theo yêu cầu.&#10;• Hoàn thành hồ sơ trước hạn nộp."
-                                    FontFamily="Inter"
-                                    FontSize="12"
-                                    Foreground="#64748B"
-                                    TextWrapping="Wrap"
-                                    LineHeight="22"
-                                    Margin="0,0,0,16"/>
-
-                                <TextBlock Text="Quyền lợi học bổng"
-                                           FontFamily="Suez One"
-                                           FontSize="17"
-                                           Foreground="#0F172A"
-                                           Margin="0,0,0,10"/>
-
-                                <TextBlock
-                                    Text="• Hỗ trợ toàn bộ học phí.&#10;• Trợ cấp sinh hoạt theo chính sách chương trình.&#10;• Cơ hội học tập và phát triển trong môi trường quốc tế."
-                                    FontFamily="Inter"
-                                    FontSize="12"
-                                    Foreground="#64748B"
-                                    TextWrapping="Wrap"
-                                    LineHeight="22"/>
-                            </StackPanel>
-                        </Border>
-
-                        <!-- RIGHT: SCHOLARSHIP INFORMATION -->
-                        <Border Grid.Column="1"
-                                Background="White"
-                                BorderBrush="#E2E8F0"
-                                BorderThickness="1"
-                                CornerRadius="12"
-                                Padding="20"
-                                Margin="0,0,0,0">
-
-                            <StackPanel>
-                                <TextBlock Text="Thông tin học bổng"
-                                           FontFamily="Suez One"
-                                           FontSize="17"
-                                           Foreground="#0F172A"
-                                           Margin="0,0,0,16"/>
-
-                                <!-- DEADLINE -->
-                                <TextBlock Text="Hạn nộp"
-                                           FontFamily="Inter"
-                                           FontSize="11"
-                                           Foreground="#64748B"
-                                           Margin="0,0,0,7"/>
-
-                                <TextBlock Text="17/10/2026"
-                                           FontFamily="Inter"
-                                           FontSize="12"
-                                           FontWeight="SemiBold"
-                                           Foreground="#0F172A"
-                                           Margin="0,0,0,12"/>
-
-                                <Border Height="1"
-                                        Background="#E2E8F0"
-                                        Margin="0,0,0,12"/>
-
-                                <!-- VALUE -->
-                                <TextBlock Text="Giá trị"
-                                           FontFamily="Inter"
-                                           FontSize="11"
-                                           Foreground="#64748B"
-                                           Margin="0,0,0,7"/>
-
-                                <TextBlock Text="Toàn bộ học phí + Trợ cấp"
-                                           FontFamily="Inter"
-                                           FontSize="12"
-                                           FontWeight="SemiBold"
-                                           Foreground="#0F172A"
-                                           TextWrapping="Wrap"
-                                           Margin="0,0,0,12"/>
-
-                                <Border Height="1"
-                                        Background="#E2E8F0"
-                                        Margin="0,0,0,12"/>
-
-                                <!-- TYPE -->
-                                <TextBlock Text="Loại"
-                                           FontFamily="Inter"
-                                           FontSize="11"
-                                           Foreground="#64748B"
-                                           Margin="0,0,0,7"/>
-
-                                <TextBlock Text="Dựa trên thành tích"
-                                           FontFamily="Inter"
-                                           FontSize="12"
-                                           FontWeight="SemiBold"
-                                           Foreground="#0F172A"
-                                           Margin="0,0,0,16"/>
-
-                                <!-- APPLY -->
-                                <Button Content="Trang chính thức / Ứng tuyển ngay"
-                                        Style="{StaticResource PrimaryButtonStyle}"
-                                        Margin="0,0,0,10"/>
-
-                                <Button Content="Tải mẫu đơn ứng tuyển (PDF/Docx)"
-                                        Style="{StaticResource OutlineButtonStyle}"
-                                        Margin="0,0,0,12"/>
-
-                                <!-- FOLLOW -->
-                                <Button Content="+ Theo dõi học bổng"
-                                        Style="{StaticResource TextButtonStyle}"
-                                        HorizontalAlignment="Left"
-                                        FontWeight="SemiBold"/>
-                            </StackPanel>
-                        </Border>
-                    </Grid>
                 </StackPanel>
             </ScrollViewer>
         </Grid>

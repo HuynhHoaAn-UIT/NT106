@@ -222,7 +222,7 @@
                         <Button Style="{StaticResource SidebarButtonStyle}">
                             <StackPanel Orientation="Horizontal">
                                 <svgc:SvgViewbox
-                                    Source="/Assets/Icons/Cộng đồng.svg"
+                                    Source="/Assets/Icons/community.svg"
                                     Width="17" Height="17"
                                     Margin="0,0,12,0"/>
                                 <TextBlock Text="Cộng đồng"
@@ -233,7 +233,7 @@
                         <Button Style="{StaticResource SidebarButtonStyle}">
                             <StackPanel Orientation="Horizontal">
                                 <svgc:SvgViewbox
-                                    Source="/Assets/Icons/Tin nhắn.svg"
+                                    Source="/Assets/Icons/message.svg"
                                     Width="17" Height="17"
                                     Margin="0,0,12,0"/>
                                 <TextBlock Text="Tin nhắn"
@@ -247,7 +247,7 @@
                                 Foreground="#211B70">
                             <StackPanel Orientation="Horizontal">
                                 <svgc:SvgViewbox
-                                    Source="/Assets/Icons/Tài khoản.svg"
+                                    Source="/Assets/Icons/account.svg"
                                     Width="17" Height="17"
                                     Margin="0,0,12,0"/>
                                 <TextBlock Text="Tài khoản"
@@ -291,7 +291,7 @@
                         <Button Style="{StaticResource SidebarButtonStyle}">
                             <StackPanel Orientation="Horizontal">
                                 <svgc:SvgViewbox
-                                    Source="/Assets/Icons/Đăng xuất.svg"
+                                    Source="/Assets/Icons/log_out.svg"
                                     Width="17" Height="17"
                                     Margin="0,0,12,0"/>
                                 <TextBlock Text="Đăng xuất"
@@ -302,7 +302,7 @@
                         <Button Style="{StaticResource SidebarButtonStyle}">
                             <StackPanel Orientation="Horizontal">
                                 <svgc:SvgViewbox
-                                    Source="/Assets/Icons/Cài đặt.svg"
+                                    Source="/Assets/Icons/setting.svg"
                                     Width="17" Height="17"
                                     Margin="0,0,12,0"/>
                                 <TextBlock Text="Cài đặt tài khoản"
@@ -367,7 +367,7 @@
                                            FontWeight="SemiBold"
                                            Foreground="#0F172A"/>
 
-                                <TextBlock Text="Người hướng dẫn"
+                                <TextBlock x:Name="SidebarParticipation" Text="Bạn"
                                            FontFamily="Inter"
                                            FontSize="9"
                                            Foreground="#64748B"
@@ -447,7 +447,7 @@
 
                                 <svgc:SvgViewbox
                                     Grid.Column="0"
-                                    Source="/Assets/Icons/Biểu tượng tìm kiếm.svg"
+                                    Source="/Assets/Icons/find.svg"
                                     Width="15" Height="15"
                                     HorizontalAlignment="Center"
                                     VerticalAlignment="Center"/>
@@ -461,7 +461,7 @@
                         <!-- NOTIFICATION -->
                         <svgc:SvgViewbox
                             Grid.Column="2"
-                            Source="/Assets/Icons/Thông báo.svg"
+                            Source="/Assets/Icons/bell.svg"
                             Width="20" Height="20"
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"/>
@@ -588,7 +588,7 @@
                                             HorizontalAlignment="Left"
                                             Margin="0,5,0,0">
 
-                                        <TextBlock Text="Người hướng dẫn đã xác minh"
+                                        <TextBlock x:Name="ParticipationBadge" Text="Đang tải…"
                                                    FontFamily="Inter"
                                                    FontSize="9"
                                                    FontWeight="SemiBold"
@@ -605,6 +605,19 @@
                                         VerticalAlignment="Center"
                                         Click="BtnEditProfile_Click"/>
                             </Grid>
+                        </Border>
+
+                        <Border x:Name="ParticipationPanel" Visibility="Collapsed" Background="White"
+                                Padding="16" CornerRadius="12" Margin="0,0,0,16">
+                            <StackPanel>
+                                <TextBlock FontWeight="SemiBold" Text="Chọn một hoặc cả hai trạng thái"/>
+                                <WrapPanel Margin="0,12,0,0">
+                                    <CheckBox x:Name="Mentor" Content="Mentor" VerticalAlignment="Center" Margin="0,0,22,0"/>
+                                    <CheckBox x:Name="Student" Content="Student" VerticalAlignment="Center" Margin="0,0,22,0"/>
+                                    <Button x:Name="SaveStatus" Content="Lưu thay đổi" Click="SaveParticipation"
+                                            Width="120" Style="{StaticResource PrimaryButtonStyle}"/>
+                                </WrapPanel>
+                            </StackPanel>
                         </Border>
 
                         <!-- PERSONAL UTILITIES TITLE -->
@@ -632,8 +645,8 @@
 
                                 <StackPanel>
 
-                                    <!-- MENTOR REGISTRATION -->
-                                    <Button Style="{StaticResource UtilityItemButtonStyle}">
+                                    <!-- PARTICIPATION -->
+                                    <Button Click="ToggleParticipation" Style="{StaticResource UtilityItemButtonStyle}">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="24"/>
@@ -642,12 +655,12 @@
                                             </Grid.ColumnDefinitions>
 
                                             <svgc:SvgViewbox
-                                                Source="/Assets/Icons/circle-check.svg"
+                                                Source="/Assets/Icons/account.svg"
                                                 Width="15" Height="15"
                                                 VerticalAlignment="Center"/>
 
                                             <TextBlock Grid.Column="1"
-                                                       Text="Đăng ký làm người hướng dẫn"
+                                                       Text="Trạng thái Mentor / Student"
                                                        VerticalAlignment="Center"/>
 
                                             <TextBlock Grid.Column="2"
@@ -669,7 +682,7 @@
                                             </Grid.ColumnDefinitions>
 
                                             <svgc:SvgViewbox
-                                                Source="/Assets/Icons/users.svg"
+                                                Source="/Assets/Icons/community.svg"
                                                 Width="15" Height="15"
                                                 VerticalAlignment="Center"/>
 
@@ -696,7 +709,7 @@
                                             </Grid.ColumnDefinitions>
 
                                             <svgc:SvgViewbox
-                                                Source="/Assets/Icons/file-text.svg"
+                                                Source="/Assets/Icons/bookmark.svg"
                                                 Width="15" Height="15"
                                                 VerticalAlignment="Center"/>
 
@@ -763,7 +776,7 @@
                                             </Grid.ColumnDefinitions>
 
                                             <svgc:SvgViewbox
-                                                Source="/Assets/Icons/Cài đặt.svg"
+                                                Source="/Assets/Icons/setting.svg"
                                                 Width="15" Height="15"
                                                 VerticalAlignment="Center"/>
 

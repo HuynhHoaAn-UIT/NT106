@@ -19,7 +19,7 @@ namespace GlobalSuccess.Api.Services
         internal static string SessionStamp(byte[] key, string passwordHash) =>
             Convert.ToHexString(HMACSHA256.HashData(key, Encoding.UTF8.GetBytes("session:" + passwordHash)));
 
-        public string CreateToken(long userId, string email, string fullName, string passwordHash)
+        public string CreateToken(long userId, string email, string fullName, string passwordHash, string role = "User")
         {
             var jwtSettings = _config.GetSection("JwtSettings");
             var secretKey = jwtSettings["SecretKey"]
@@ -32,6 +32,7 @@ namespace GlobalSuccess.Api.Services
             var claims = new[]
             {
                 new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
+                new Claim(ClaimTypes.Role, role),
                 new Claim(ClaimTypes.Email, email),
                 new Claim(ClaimTypes.Name, fullName),
                 new Claim("session_stamp", SessionStamp(Encoding.UTF8.GetBytes(secretKey), passwordHash)),
