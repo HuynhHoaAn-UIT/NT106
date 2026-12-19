@@ -437,6 +437,11 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
+                        <StackPanel x:Name="MyPosts" Visibility="Collapsed" Margin="0,24,0,0">
+                            <TextBlock Text="Bài viết của tôi" Foreground="#101828" FontSize="20"
+                                       FontWeight="SemiBold" Margin="0,0,0,12"/>
+                            <ContentControl x:Name="MyPostFeed" HorizontalContentAlignment="Stretch"/>
+                        </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
             </Grid>

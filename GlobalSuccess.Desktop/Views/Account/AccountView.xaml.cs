@@ -39,6 +39,11 @@ namespace GlobalSuccess.Desktop.Views.Account
                 savedCover = profile.Cover;
                 ShowPublicInfo();
                 Card.Visibility = Visibility.Visible;
+                if (target == null)
+                {
+                    MyPostFeed.Content ??= new Community.PostFeed { Mine = true };
+                    MyPosts.Visibility = Visibility.Visible;
+                }
                 Feedback.Text = "";
             }
             catch (Exception) { Feedback.Text = "Không tải được hồ sơ hoặc tài khoản không còn hoạt động."; }

@@ -15,17 +15,22 @@ public sealed class CommunityController(IConfiguration config) : ControllerBase
     public sealed record CreatePost(string Content, Guid RequestId);
 
     [HttpGet]
-    public async Task<IActionResult> List([FromQuery] long? before = null)
+    public async Task<IActionResult> List([FromQuery] long? before = null, [FromQuery] bool mine = false)
     {
         if (before <= 0) return BadRequest();
+        if (!long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var me))
+            return Unauthorized();
+        long? authorId = mine ? me : null;
         await using var db = new MySqlConnection(connectionString);
         return Ok(await db.QueryAsync("""
             SELECT p.post_id AS postId, u.full_name AS author, p.content AS content,
                    p.created_at AS createdUtc
             FROM CommunityPosts p JOIN Users u ON u.user_id = p.author_id
-            WHERE u.status = 'ACTIVE' AND (@before IS NULL OR p.post_id < @before)
+            WHERE u.status = 'ACTIVE'
+              AND (@authorId IS NULL OR p.author_id = @authorId)
+              AND (@before IS NULL OR p.post_id < @before)
             ORDER BY p.post_id DESC LIMIT 20
-            """, new { before }));
+            """, new { before, authorId }));
     }
 
     [HttpPost]
