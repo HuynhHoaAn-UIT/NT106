@@ -6,6 +6,9 @@ using System.Security.Claims;
 using Dapper;
 using MySqlConnector;
 
+LocalSettings.LoadMissing("ConnectionStrings:DefaultConnection", "JwtSettings:SecretKey",
+    "AzureEmail:ConnectionString", "AzureEmail:SenderAddress");
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Co dinh cong 5116 cho Server

@@ -11,6 +11,8 @@ if (args.Contains("--self-test"))
     return;
 }
 
+LocalSettings.LoadMissing("JwtSettings:SecretKey");
+
 const int port = 8085;
 using var shutdown = new CancellationTokenSource();
 Console.CancelKeyPress += (_, eventArgs) =>
