@@ -13,6 +13,7 @@ public partial class ScholarshipDialog : Window
         InitializeComponent();
         id = item?.ScholarshipId;
         Title = item == null ? "Thêm học bổng" : "Sửa học bổng";
+        DeadlinePicker.SelectedDate = item?.Deadline;
         TitleBox.Text = item?.Title ?? "";
         DescriptionBox.Text = item?.Description ?? "";
         Closing += (_, e) => e.Cancel = !SaveButton.IsEnabled;
@@ -20,10 +21,10 @@ public partial class ScholarshipDialog : Window
 
     private async void Save_Click(object sender, RoutedEventArgs e)
     {
-        var input = new { title = TitleBox.Text.Trim(), description = DescriptionBox.Text.Trim() };
-        if (input.title.Length == 0 || input.description.Length == 0)
+        var input = new { title = TitleBox.Text.Trim(), description = DescriptionBox.Text.Trim(), deadline = DeadlinePicker.SelectedDate };
+        if (input.title.Length == 0 || input.description.Length == 0 || input.deadline == null)
         {
-            ErrorLabel.Text = "Vui lòng nhập tên và mô tả học bổng.";
+            ErrorLabel.Text = "Vui lòng nhập tên, mô tả và hạn nộp.";
             return;
         }
         SaveButton.IsEnabled = CancelButton.IsEnabled = false;

@@ -7,7 +7,6 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using GlobalSuccess.Desktop.Services;
 using GlobalSuccess.Desktop.Views.Account;
-using GlobalSuccess.Desktop.Views.Scholarship;
 
 namespace GlobalSuccess.Desktop.Views.Home
 {
@@ -38,9 +37,7 @@ namespace GlobalSuccess.Desktop.Views.Home
 
         private async void UserControl_Loaded(object sender, RoutedEventArgs e)
         {
-            AddScholarship.Visibility = ApiClient.IsAdmin ? Visibility.Visible : Visibility.Collapsed;
-            if (ApiClient.IsAdmin) HomeSubtitle.Text = "Admin · Quản lý học bổng";
-            await Task.WhenAll(LoadUserProfileAsync(), LoadScholarships());
+            await LoadUserProfileAsync();
         }
 
         // Tải thông tin hồ sơ người dùng để hiển thị trên avatar và sidebar
@@ -129,83 +126,9 @@ namespace GlobalSuccess.Desktop.Views.Home
             return $"{char.ToUpper(parts[^2][0])}{char.ToUpper(parts[^1][0])}";
         }
 
-        private ScholarshipItem[] items = [];
-        private int requestNumber;
-
-        private async Task LoadScholarships()
-        {
-            var request = ++requestNumber;
-            ListStatus.Text = "Đang tải học bổng…";
-            try
-            {
-                var result = await ApiClient.Http.GetFromJsonAsync<ScholarshipItem[]>("api/scholarships");
-                if (request != requestNumber) return;
-                items = result ?? [];
-                ApplySearch();
-            }
-            catch (Exception)
-            {
-                if (request == requestNumber)
-                    ListStatus.Text = "Không cập nhật được học bổng. Kiểm tra kết nối rồi bấm Làm mới.";
-            }
-        }
-
-        private void ApplySearch()
-        {
-            var term = ScholarshipSearch.Text.Trim();
-            var visible = items.Where(item =>
-                item.Title.Contains(term, StringComparison.CurrentCultureIgnoreCase) ||
-                item.Description.Contains(term, StringComparison.CurrentCultureIgnoreCase)).ToArray();
-            ScholarshipList.ItemsSource = visible;
-            ListStatus.Text = items.Length == 0 ? "Chưa có học bổng nào."
-                : visible.Length == 0 ? "Không tìm thấy học bổng phù hợp." : "";
-        }
-
         private void SearchChanged(object sender, TextChangedEventArgs e)
         {
-            if (ScholarshipList != null) ApplySearch();
-        }
-
-        private async void Refresh_Click(object sender, RoutedEventArgs e) => await LoadScholarships();
-
-        private void Detail_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is Button { DataContext: ScholarshipItem item })
-                MainWindow.Instance?.NavigateTo(new ScholarshipDetailView(item.ScholarshipId));
-        }
-
-        private async void Add_Click(object sender, RoutedEventArgs e) => await EditScholarship(null);
-
-        private async void Edit_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is Button { DataContext: ScholarshipItem item }) await EditScholarship(item);
-        }
-
-        private async Task EditScholarship(ScholarshipItem? item)
-        {
-            if (!ApiClient.IsAdmin) return;
-            var dialog = new ScholarshipDialog(item) { Owner = Window.GetWindow(this) };
-            if (dialog.ShowDialog() != true) return;
-            ScholarshipSearch.Clear();
-            await LoadScholarships();
-        }
-
-        private async void Delete_Click(object sender, RoutedEventArgs e)
-        {
-            if (!ApiClient.IsAdmin || sender is not Button { DataContext: ScholarshipItem item }) return;
-            if (MessageBox.Show($"Xóa học bổng “{item.Title}”?\nCác đơn ứng tuyển và lượt lưu liên quan cũng sẽ bị xóa.",
-                "Xác nhận xóa", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No)
-                != MessageBoxResult.Yes) return;
-            try
-            {
-                using var response = await ApiClient.Http.DeleteAsync($"api/scholarships/{item.ScholarshipId}");
-                if (response.StatusCode != System.Net.HttpStatusCode.NotFound) response.EnsureSuccessStatusCode();
-                await LoadScholarships();
-            }
-            catch (Exception)
-            {
-                MessageBox.Show("Không xác nhận được kết quả xóa. Hãy làm mới danh sách và kiểm tra quyền Admin.");
-            }
+            Board?.Search(((TextBox)sender).Text);
         }
 
         private void BtnAccount_Click(object sender, RoutedEventArgs e)

@@ -3,8 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:svgc="http://sharpvectors.codeplex.com/svgc/"
              Loaded="UserControl_Loaded"
-             MinWidth="1000"
-             MinHeight="700">
+             xmlns:sch="clr-namespace:GlobalSuccess.Desktop.Views.Scholarship">
 
     <UserControl.Resources>
 
@@ -491,7 +490,7 @@
                                      VerticalAlignment="Center"/>
 
                             <TextBlock x:Name="txtSidebarAvatar"
-                                       Text="KL"
+                                       Text="GS"
                                        FontFamily="Inter"
                                        FontSize="11"
                                        FontWeight="Bold"
@@ -513,7 +512,7 @@
                                     Margin="8,0,0,0">
 
                             <TextBlock x:Name="txtSidebarFullName"
-                                       Text="Nguyễn Kim Loan"
+                                       Text="Bạn"
                                        FontFamily="Inter"
                                        FontSize="10"
                                        FontWeight="SemiBold"
@@ -623,7 +622,7 @@
                                      FontFamily="Inter"
                                      FontSize="11"
                                      VerticalContentAlignment="Center"
-                                     Text="Tìm học bổng, bài viết..."
+                                     ToolTip="Tìm học bổng" TextChanged="SearchChanged"
                                      Foreground="#94A3B8"/>
 
                         </Grid>
@@ -649,7 +648,7 @@
                                  Height="30"
                                  Fill="#D8E2F1"/>
                         <TextBlock x:Name="txtTopbarAvatar"
-                                   Text="KL"
+                                   Text="GS"
                                    FontFamily="Inter"
                                    FontSize="10"
                                    FontWeight="Bold"
@@ -672,153 +671,9 @@
             <!-- SCROLLABLE HOME CONTENT -->
             <!-- ======================================== -->
 
-            <ScrollViewer Grid.Row="1"
-                          VerticalScrollBarVisibility="Auto"
-                          HorizontalScrollBarVisibility="Disabled">
-
-                <StackPanel Margin="32,22,32,28">
-
-                    <!-- PAGE TITLE -->
-                    <TextBlock Text="Khám phá học bổng"
-                               FontFamily="Suez One"
-                               FontSize="28"
-                               Foreground="#0F172A"
-                               Margin="0,0,0,5"/>
-
-                    <TextBlock x:Name="HomeSubtitle" Text="Tìm kiếm theo tên hoặc nội dung học bổng."
-                               FontFamily="Inter"
-                               FontSize="12"
-                               Foreground="#64748B"
-                               Margin="0,0,0,24"/>
-
-                    <!-- ================================= -->
-                    <!-- HERO BANNER -->
-                    <!-- ================================= -->
-
-                    <Border Height="270"
-                            CornerRadius="12"
-                            Background="#211B70"
-                            ClipToBounds="True"
-                            Margin="0,0,0,22">
-
-                        <Grid>
-
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="58*"/>
-                                <ColumnDefinition Width="42*"/>
-                            </Grid.ColumnDefinitions>
-
-                            <!-- HERO TEXT -->
-                            <StackPanel Grid.Column="0"
-                                        Margin="32,25,24,24"
-                                        VerticalAlignment="Center">
-
-                                <TextBlock Text="GLOBAL SUCCESS"
-                                           FontFamily="Inter"
-                                           FontSize="10"
-                                           FontWeight="SemiBold"
-                                           Foreground="#E0E0F4"
-                                           Margin="0,0,0,17"/>
-
-                                <TextBlock Text="Cơ hội học tập, kết nối toàn cầu"
-                                           FontFamily="Suez One"
-                                           FontSize="25"
-                                           Foreground="White"
-                                           TextWrapping="Wrap"
-                                           Margin="0,0,0,15"/>
-
-                                <TextBlock Text="Khám phá học bổng phù hợp và tìm người hướng dẫn cho hành trình của bạn."
-                                           FontFamily="Inter"
-                                           FontSize="12"
-                                           Foreground="#F0EFFB"
-                                           TextWrapping="Wrap"
-                                           Margin="0,0,0,18"/>
-
-                                <!-- HERO SEARCH -->
-                                <Border Height="46"
-                                        Background="White"
-                                        CornerRadius="8">
-
-                                    <Grid>
-
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="36"/>
-                                            <ColumnDefinition Width="*"/>
-                                        </Grid.ColumnDefinitions>
-
-                                        <svgc:SvgViewbox
-                                            Grid.Column="0"
-                                            Source="/Assets/Icons/find.svg"
-                                            Width="17"
-                                            Height="17"
-                                            HorizontalAlignment="Center"
-                                            VerticalAlignment="Center"/>
-
-                                        <TextBox Grid.Column="1"
-                                                 BorderThickness="0"
-                                                 Background="Transparent"
-                                                 FontFamily="Inter"
-                                                 FontSize="12"
-                                                 Foreground="#64748B"
-                                                 VerticalContentAlignment="Center"
-                                                 x:Name="ScholarshipSearch" TextChanged="SearchChanged" ToolTip="Tìm theo tên hoặc mô tả"/>
-
-                                    </Grid>
-
-                                </Border>
-
-                            </StackPanel>
-
-                            <!-- CAMPUS IMAGE -->
-                            <svgc:SvgViewbox
-                                Grid.Column="1"
-                                Source="/Assets/Icons/campus.svg"
-                                Stretch="UniformToFill"
-                                HorizontalAlignment="Stretch"
-                                VerticalAlignment="Stretch"/>
-
-                        </Grid>
-
-                    </Border>
-
-                    <!-- ================================= -->
-                    <DockPanel Margin="0,0,0,16">
-                        <Button x:Name="AddScholarship" DockPanel.Dock="Right" Width="160"
-                                Visibility="Collapsed" Click="Add_Click" Content="+ Thêm học bổng"
-                                Style="{StaticResource PrimaryButtonStyle}"/>
-                        <Button DockPanel.Dock="Right" Width="98" Margin="0,0,12,0"
-                                Click="Refresh_Click" Content="Làm mới" Style="{StaticResource OutlineButtonStyle}"/>
-                        <TextBlock Text="Danh sách học bổng" VerticalAlignment="Center"
-                                   FontSize="19" Foreground="#0F172A" FontWeight="SemiBold"/>
-                    </DockPanel>
-                    <TextBlock x:Name="ListStatus" Foreground="#475569" TextWrapping="Wrap"/>
-                    <ItemsControl x:Name="ScholarshipList">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Border Padding="22" CornerRadius="12" Margin="0,0,0,14"
-                                        Background="White" BorderBrush="#E2E8F0" BorderThickness="1">
-                                    <StackPanel>
-                                        <TextBlock Text="{Binding Title}" Foreground="#211B70" FontSize="18"
-                                                   TextWrapping="Wrap" FontWeight="SemiBold"/>
-                                        <TextBlock Text="{Binding Description}" TextWrapping="Wrap" MaxHeight="66"
-                                                   TextTrimming="CharacterEllipsis" LineHeight="22"
-                                                   Foreground="#475569" Margin="0,8,0,16"/>
-                                        <DockPanel>
-                                            <StackPanel Orientation="Horizontal" DockPanel.Dock="Right"
-                                                        Visibility="{Binding AdminVisibility}">
-                                                <Button Content="Sửa" Width="78" Click="Edit_Click"
-                                                        Style="{StaticResource OutlineButtonStyle}"/>
-                                                <Button Content="Xóa" Width="78" Margin="8,0,0,0" Click="Delete_Click"
-                                                        Style="{StaticResource OutlineButtonStyle}" Foreground="#B91C1C"/>
-                                            </StackPanel>
-                                            <Button HorizontalAlignment="Left" Content="Xem chi tiết" Width="125"
-                                                    Click="Detail_Click" Style="{StaticResource PrimaryButtonStyle}"/>
-                                        </DockPanel>
-                                    </StackPanel>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="24,18,24,24">
+                    <sch:ScholarshipBoard x:Name="Board"/>
                 </StackPanel>
             </ScrollViewer>
         </Grid>
