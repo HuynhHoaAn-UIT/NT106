@@ -248,13 +248,6 @@
                             Background="#E2E8F0"
                             Margin="0,0,0,18"/>
 
-                    <TextBlock Text="KHÔNG GIAN CỦA BẠN"
-                               FontFamily="Inter"
-                               FontSize="9"
-                               FontWeight="SemiBold"
-                               Foreground="#64748B"
-                               Margin="10,0,0,8"/>
-
                     <Button Style="{StaticResource SidebarButtonStyle}">
                         <StackPanel Orientation="Horizontal">
                             <svgc:SvgViewbox

@@ -232,13 +232,6 @@
                             Background="#E2E8F0"
                             Margin="0,0,0,18"/>
 
-                    <TextBlock Text="KHÔNG GIAN CỦA BẠN"
-                               FontFamily="Inter"
-                               FontSize="9"
-                               FontWeight="SemiBold"
-                               Foreground="#64748B"
-                               Margin="10,0,0,8"/>
-
                     <Button Style="{StaticResource SidebarButtonStyle}">
                         <StackPanel Orientation="Horizontal">
                             <svgc:SvgViewbox
@@ -389,8 +382,12 @@
 
             <Border Grid.Row="1" Background="White" Padding="28" Margin="24"
                     CornerRadius="12" VerticalAlignment="Top">
-                <TextBox Text="hoaan176@gmail.com" IsReadOnly="True" BorderThickness="0"
-                         Foreground="#211B70" FontSize="20" FontWeight="SemiBold"/>
+                <StackPanel>
+                    <TextBlock Text="Nếu gặp vấn đề khi sử dụng ứng dụng, vui lòng liên hệ qua email:"
+                               TextWrapping="Wrap" Foreground="#334155" FontSize="15" Margin="0,0,0,8"/>
+                    <TextBox Text="hoaan176@gmail.com" IsReadOnly="True" BorderThickness="0" Padding="0"
+                             Foreground="#211B70" FontSize="20" FontWeight="SemiBold"/>
+                </StackPanel>
             </Border>
         </Grid>
     </Grid>

@@ -242,13 +242,6 @@
                             Background="#E2E8F0"
                             Margin="0,0,0,18"/>
 
-                    <TextBlock Text="KHÔNG GIAN CỦA BẠN"
-                               FontFamily="Inter"
-                               FontSize="9"
-                               FontWeight="SemiBold"
-                               Foreground="#64748B"
-                               Margin="10,0,0,8"/>
-
                     <Button Style="{StaticResource SidebarButtonStyle}">
                         <StackPanel Orientation="Horizontal">
                             <svgc:SvgViewbox
@@ -436,174 +429,74 @@
                                 VerticalAlignment="Top"/>
                     </Grid>
 
-                    <!-- FEED AND RIGHT PANEL -->
-                    <Grid>
+                    <DockPanel Margin="0,0,0,16">
+                        <Button DockPanel.Dock="Right" Content="Làm mới" Click="Refresh_Click"
+                                Style="{StaticResource PrimaryButtonStyle}" Width="96" Height="38"/>
+                        <TextBlock x:Name="FeedStatus" VerticalAlignment="Center" Foreground="#475569"
+                                   TextWrapping="Wrap"/>
+                    </DockPanel>
+                    <ItemsControl x:Name="Feed" HorizontalContentAlignment="Stretch">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="White"
+                                        BorderBrush="#E2E8F0"
+                                        BorderThickness="1"
+                                        CornerRadius="12"
+                                        Padding="22"
+                                        Margin="0,0,0,16">
 
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="2.65*"/>
-                            <ColumnDefinition Width="1*"/>
-                        </Grid.ColumnDefinitions>
+                                    <StackPanel>
 
-                        <!-- ================================= -->
-                        <!-- LEFT: COMMUNITY FEED -->
-                        <!-- ================================= -->
+                                        <!-- POST HEADER -->
+                                        <Grid Margin="0,0,0,14">
 
-                        <StackPanel Grid.Column="0"
-                                    Margin="0,0,12,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="40"/>
+                                                <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
 
-                            <DockPanel Margin="0,0,0,16">
-                                <Button DockPanel.Dock="Right" Content="Làm mới" Click="Refresh_Click"
-                                        Style="{StaticResource PrimaryButtonStyle}" Width="96" Height="38"/>
-                                <TextBlock x:Name="FeedStatus" VerticalAlignment="Center" Foreground="#475569"
-                                           TextWrapping="Wrap"/>
-                            </DockPanel>
-                            <ItemsControl x:Name="Feed" HorizontalContentAlignment="Stretch">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Border Background="White"
-                                                BorderBrush="#E2E8F0"
-                                                BorderThickness="1"
-                                                CornerRadius="12"
-                                                Padding="22"
-                                                Margin="0,0,0,16">
+                                            <!-- AVATAR -->
+                                            <Ellipse Width="36"
+                                                     Height="36"
+                                                     Fill="#D8E2F1"/>
 
-                                            <StackPanel>
-
-                                                <!-- POST HEADER -->
-                                                <Grid Margin="0,0,0,14">
-
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="40"/>
-                                                        <ColumnDefinition Width="*"/>
-                                                        </Grid.ColumnDefinitions>
-
-                                                    <!-- AVATAR -->
-                                                    <Ellipse Width="36"
-                                                             Height="36"
-                                                             Fill="#D8E2F1"/>
-
-                                                    <TextBlock Grid.Column="0"
-                                                               Text="{Binding Initials}"
-                                                               FontFamily="Inter"
-                                                               FontSize="10"
-                                                               FontWeight="Bold"
-                                                               Foreground="#211B70"
-                                                               HorizontalAlignment="Center"
-                                                               VerticalAlignment="Center"/>
-
-                                                    <!-- USER INFO -->
-                                                    <StackPanel Grid.Column="1"
-                                                                VerticalAlignment="Center"
-                                                                Margin="10,0,0,0">
-
-                                                        <TextBlock Text="{Binding Author}"
-                                                                   FontFamily="Inter"
-                                                                   FontSize="12"
-                                                                   FontWeight="SemiBold"
-                                                                   Foreground="#0F172A"/>
-
-                                                        <TextBlock Text="{Binding DisplayTime}"
-                                                                   FontFamily="Inter"
-                                                                   FontSize="10"
-                                                                   Foreground="#94A3B8"
-                                                                   Margin="0,3,0,0"/>
-                                                    </StackPanel>
-
-                                                </Grid>
-                                                <TextBlock Text="{Binding Content}" FontFamily="Inter" FontSize="12"
-                                                           Foreground="#334155" TextWrapping="Wrap" LineHeight="19"/>
-                                            </StackPanel>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                            <Button x:Name="More" Visibility="Collapsed" Content="Xem thêm" Click="More_Click"
-                                    Style="{StaticResource PrimaryButtonStyle}" Height="38" Width="120"/>
-                        </StackPanel>
-
-                        <!-- ================================= -->
-                        <!-- RIGHT: PERSONAL SPACE -->
-                        <!-- ================================= -->
-
-                        <Border Grid.Column="1"
-                                Background="White"
-                                BorderBrush="#E2E8F0"
-                                BorderThickness="1"
-                                CornerRadius="12"
-                                Padding="20"
-                                VerticalAlignment="Top">
-
-                            <StackPanel>
-
-                                <TextBlock Text="Không gian của bạn"
-                                           FontFamily="Suez One"
-                                           FontSize="17"
-                                           Foreground="#0F172A"
-                                           Margin="0,0,0,16"/>
-
-                                <!-- PROFILE -->
-                                <Grid Margin="0,0,0,18">
-
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="40"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-
-                                    <Ellipse Width="36"
-                                             Height="36"
-                                             Fill="#D8E2F1"/>
-
-                                    <TextBlock Grid.Column="0"
-                                               Text="{Binding Initials}"
-                                               FontFamily="Inter"
-                                               FontSize="10"
-                                               FontWeight="Bold"
-                                               Foreground="#211B70"
-                                               HorizontalAlignment="Center"
-                                               VerticalAlignment="Center"/>
-
-                                    <StackPanel Grid.Column="1"
-                                                VerticalAlignment="Center"
-                                                Margin="10,0,0,0">
-
-                                        <TextBlock Text="{Binding FullName}"
-                                                   FontFamily="Inter"
-                                                   FontSize="11"
-                                                   FontWeight="SemiBold"
-                                                   Foreground="#0F172A"/>
-
-                                        <Border Background="#EEEDFA"
-                                                CornerRadius="8"
-                                                Padding="7,2"
-                                                HorizontalAlignment="Left"
-                                                Margin="0,4,0,0">
-
-                                            <TextBlock Text="Bạn"
+                                            <TextBlock Grid.Column="0"
+                                                       Text="{Binding Initials}"
                                                        FontFamily="Inter"
-                                                       FontSize="9"
-                                                       Foreground="#211B70"/>
-                                        </Border>
+                                                       FontSize="10"
+                                                       FontWeight="Bold"
+                                                       Foreground="#211B70"
+                                                       HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center"/>
+
+                                            <!-- USER INFO -->
+                                            <StackPanel Grid.Column="1"
+                                                        VerticalAlignment="Center"
+                                                        Margin="10,0,0,0">
+
+                                                <TextBlock Text="{Binding Author}"
+                                                           FontFamily="Inter"
+                                                           FontSize="12"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="#0F172A"/>
+
+                                                <TextBlock Text="{Binding DisplayTime}"
+                                                           FontFamily="Inter"
+                                                           FontSize="10"
+                                                           Foreground="#94A3B8"
+                                                           Margin="0,3,0,0"/>
+                                            </StackPanel>
+
+                                        </Grid>
+                                        <TextBlock Text="{Binding Content}" FontFamily="Inter" FontSize="12"
+                                                   Foreground="#334155" TextWrapping="Wrap" LineHeight="19"/>
                                     </StackPanel>
-                                </Grid>
-
-                                <TextBlock
-                                    Text="Chia sẻ kinh nghiệm để cùng nhau tiến xa hơn."
-                                    FontFamily="Inter"
-                                    FontSize="11"
-                                    Foreground="#64748B"
-                                    TextWrapping="Wrap"
-                                    LineHeight="18"
-                                    Margin="0,0,0,18"/>
-
-                                <Button Content="Bài viết mới" Click="Compose_Click"
-                                        Style="{StaticResource PrimaryButtonStyle}"
-                                        Height="42"
-                                        HorizontalAlignment="Stretch"/>
-
-                            </StackPanel>
-                        </Border>
-
-                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button x:Name="More" Visibility="Collapsed" Content="Xem thêm" Click="More_Click"
+                            Style="{StaticResource PrimaryButtonStyle}" Height="38" Width="120"/>
                 </StackPanel>
             </ScrollViewer>
         </Grid>
