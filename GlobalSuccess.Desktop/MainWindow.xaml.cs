@@ -46,7 +46,7 @@ namespace GlobalSuccess.Desktop
                 case "Khám phá học bổng": Open<HomeView>(); break;
                 case "Cộng đồng": Open<CommunityView>(); break;
                 case "Tin nhắn": Open<MessageView>(); break;
-                case "Tài khoản": Open<AccountView>(); break;
+                case "Tài khoản": NavigateTo(new AccountView()); break;
                 case "Mục đã lưu": Open<SavedItemsView>(); break;
                 case "Cài đặt tài khoản": Open<AccountSettingsView>(); break;
                 case "Trung tâm hỗ trợ": Open<HelpCenterView>(); break;

@@ -18,7 +18,6 @@ public partial class ScholarshipDetailView : UserControl
         InitializeComponent();
         ScholarshipId = scholarshipId;
         this.fromSaved = fromSaved;
-        AccountName.Text = ApiClient.CurrentFullName ?? "Bạn";
         Loaded += LoadDetails;
     }
 

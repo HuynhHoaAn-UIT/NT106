@@ -34,18 +34,13 @@ namespace GlobalSuccess.Desktop.Views.Account
             {
                 txtFullName.Text = ApiClient.CurrentFullName;
                 txtCardFullName.Text = ApiClient.CurrentFullName;
-                txtSidebarFullName.Text = ApiClient.CurrentFullName;
                 string initials = GetInitials(ApiClient.CurrentFullName);
                 txtCardAvatar.Text = initials;
-                txtSidebarAvatar.Text = initials;
-                txtTopbarAvatar.Text = initials;
             }
             if (!string.IsNullOrWhiteSpace(ApiClient.CurrentAvatarUrl))
             {
                 _currentAvatarUrl = ApiClient.CurrentAvatarUrl;
                 SetAvatarImage(imgCardAvatar, txtCardAvatar, _currentAvatarUrl);
-                SetAvatarImage(imgSidebarAvatar, txtSidebarAvatar, _currentAvatarUrl);
-                SetAvatarImage(imgTopbarAvatar, txtTopbarAvatar, _currentAvatarUrl);
             }
 
             try
@@ -61,12 +56,9 @@ namespace GlobalSuccess.Desktop.Views.Account
                             ApiClient.CurrentFullName = profile.FullName;
                             txtFullName.Text = profile.FullName;
                             txtCardFullName.Text = profile.FullName;
-                            txtSidebarFullName.Text = profile.FullName;
 
                             string initials = GetInitials(profile.FullName);
                             txtCardAvatar.Text = initials;
-                            txtSidebarAvatar.Text = initials;
-                            txtTopbarAvatar.Text = initials;
                         }
 
                         if (!string.IsNullOrWhiteSpace(profile.Email))
@@ -80,8 +72,6 @@ namespace GlobalSuccess.Desktop.Views.Account
                             ApiClient.CurrentAvatarUrl = profile.AvatarUrl;
                             _currentAvatarUrl = profile.AvatarUrl;
                             SetAvatarImage(imgCardAvatar, txtCardAvatar, _currentAvatarUrl);
-                            SetAvatarImage(imgSidebarAvatar, txtSidebarAvatar, _currentAvatarUrl);
-                            SetAvatarImage(imgTopbarAvatar, txtTopbarAvatar, _currentAvatarUrl);
                         }
                     }
                 }
@@ -129,8 +119,6 @@ namespace GlobalSuccess.Desktop.Views.Account
                             _currentAvatarUrl = result.AvatarUrl;
                             ApiClient.CurrentAvatarUrl = _currentAvatarUrl;
                             SetAvatarImage(imgCardAvatar, txtCardAvatar, _currentAvatarUrl);
-                            SetAvatarImage(imgSidebarAvatar, txtSidebarAvatar, _currentAvatarUrl);
-                            SetAvatarImage(imgTopbarAvatar, txtTopbarAvatar, _currentAvatarUrl);
                             MessageBox.Show("Tải ảnh lên thành công! Nhấn 'Lưu' để hoàn tất cập nhật.", "Thông báo", MessageBoxButton.OK, MessageBoxImage.Information);
                         }
                     }

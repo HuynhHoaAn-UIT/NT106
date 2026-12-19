@@ -11,6 +11,8 @@
             <ItemsControl x:Name="Profiles">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
+                        <Button Click="OpenProfile" Cursor="Hand" Padding="0" Background="Transparent"
+                                BorderThickness="0" HorizontalContentAlignment="Stretch" ToolTip="Xem hồ sơ">
                         <Border CornerRadius="12" Background="White" Padding="14" Margin="0,0,0,9">
                             <DockPanel>
                                 <Grid Width="46" Height="46" Margin="0,0,14,0">
@@ -25,6 +27,7 @@
                                 </StackPanel>
                             </DockPanel>
                         </Border>
+                        </Button>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

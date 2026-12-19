@@ -93,13 +93,6 @@ public partial class MessageView : UserControl
             return;
         }
 
-        var name = ApiClient.CurrentFullName?.Trim();
-        if (!string.IsNullOrEmpty(name))
-        {
-            AccountName.Text = name;
-            Initials.Text = name[..1].ToUpperInvariant();
-        }
-
         using var session = new CancellationTokenSource();
         lifetime = session;
         var stop = session.Token;

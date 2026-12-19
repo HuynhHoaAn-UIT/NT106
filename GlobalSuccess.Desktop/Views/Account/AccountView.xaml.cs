@@ -1,118 +1,137 @@
-﻿using System;
+using System.IO;
 using System.Net.Http.Json;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using GlobalSuccess.Desktop.Services;
+using Microsoft.Win32;
 
 namespace GlobalSuccess.Desktop.Views.Account
 {
     public partial class AccountView : UserControl
     {
-        public AccountView()
+        private sealed record PublicProfile(string FullName, string? AvatarUrl, bool IsMentor,
+            bool IsStudent, string Bio, byte[]? Cover);
+
+        private readonly long? target;
+        private string savedBio = "";
+        private byte[]? savedCover, draftCover;
+
+        public AccountView() : this(null) { }
+        public AccountView(long? userId)
         {
+            target = userId;
             InitializeComponent();
         }
 
         private async void UserControl_Loaded(object sender, RoutedEventArgs e)
         {
-            await Task.WhenAll(LoadUserProfileAsync(), LoadParticipation());
-        }
-
-        // Tải thông tin hồ sơ người dùng từ REST API
-        private async Task LoadUserProfileAsync()
-        {
-            // Hiển thị ngay từ bộ nhớ đệm nếu đã có
-            if (!string.IsNullOrWhiteSpace(ApiClient.CurrentFullName))
-            {
-                txtProfileFullName.Text = ApiClient.CurrentFullName;
-                txtSidebarFullName.Text = ApiClient.CurrentFullName;
-                string initials = GetInitials(ApiClient.CurrentFullName);
-                txtProfileAvatar.Text = initials;
-                txtSidebarAvatar.Text = initials;
-                txtTopbarAvatar.Text = initials;
-            }
-            if (!string.IsNullOrWhiteSpace(ApiClient.CurrentAvatarUrl))
-            {
-                SetAvatarImage(imgProfileAvatar, txtProfileAvatar, ApiClient.CurrentAvatarUrl);
-                SetAvatarImage(imgSidebarAvatar, txtSidebarAvatar, ApiClient.CurrentAvatarUrl);
-                SetAvatarImage(imgTopbarAvatar, txtTopbarAvatar, ApiClient.CurrentAvatarUrl);
-            }
-
             try
             {
-                var response = await ApiClient.Http.GetAsync("api/user/profile");
-                if (response.IsSuccessStatusCode)
-                {
-                    var profile = await response.Content.ReadFromJsonAsync<UserProfileResponse>();
-                    if (profile != null)
-                    {
-                        if (!string.IsNullOrWhiteSpace(profile.FullName))
-                        {
-                            ApiClient.CurrentFullName = profile.FullName;
-                            txtProfileFullName.Text = profile.FullName;
-                            txtSidebarFullName.Text = profile.FullName;
-
-                            string initials = GetInitials(profile.FullName);
-                            txtProfileAvatar.Text = initials;
-                            txtSidebarAvatar.Text = initials;
-                            txtTopbarAvatar.Text = initials;
-                        }
-
-                        if (!string.IsNullOrWhiteSpace(profile.AvatarUrl))
-                        {
-                            ApiClient.CurrentAvatarUrl = profile.AvatarUrl;
-                            SetAvatarImage(imgProfileAvatar, txtProfileAvatar, profile.AvatarUrl);
-                            SetAvatarImage(imgSidebarAvatar, txtSidebarAvatar, profile.AvatarUrl);
-                            SetAvatarImage(imgTopbarAvatar, txtTopbarAvatar, profile.AvatarUrl);
-                        }
-                    }
-                }
+                var path = target == null ? "api/profiles" : $"api/profiles/{target}";
+                var profile = await ApiClient.Http.GetFromJsonAsync<PublicProfile>(path);
+                if (profile == null) throw new InvalidDataException();
+                FullName.Text = profile.FullName;
+                Initials.Text = ProfileButton.Initials(profile.FullName);
+                Avatar.ImageSource = ProfileButton.Avatar(profile.AvatarUrl);
+                ShowParticipation(new Participation(profile.IsMentor, profile.IsStudent));
+                savedBio = profile.Bio;
+                savedCover = profile.Cover;
+                ShowPublicInfo();
+                Card.Visibility = Visibility.Visible;
+                Feedback.Text = "";
             }
-            catch (Exception)
-            {
-                // Bỏ qua lỗi mạng khi tải hồ sơ nền
-            }
+            catch (Exception) { Feedback.Text = "Không tải được hồ sơ hoặc tài khoản không còn hoạt động."; }
         }
 
-        // Hiển thị ảnh đại diện hoặc fallback về chữ cái viết tắt
-        private void SetAvatarImage(ImageBrush brush, TextBlock textBlock, string? url)
+        private static BitmapImage Decode(byte[] data)
         {
-            if (!string.IsNullOrWhiteSpace(url))
+            using var stream = new MemoryStream(data);
+            var image = new BitmapImage();
+            image.BeginInit();
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            using var header = new MemoryStream(data);
+            var frame = BitmapFrame.Create(header, BitmapCreateOptions.DelayCreation, BitmapCacheOption.None);
+            if (frame.PixelWidth >= frame.PixelHeight)
+                image.DecodePixelWidth = Math.Min(frame.PixelWidth, 1280);
+            else
+                image.DecodePixelHeight = Math.Min(frame.PixelHeight, 1280);
+            image.StreamSource = stream;
+            image.EndInit();
+            image.Freeze();
+            return image;
+        }
+
+        private void ShowPublicInfo()
+        {
+            OwnerActions.Visibility = target == null ? Visibility.Visible : Visibility.Collapsed;
+            Editor.Visibility = Visibility.Collapsed;
+            Bio.Visibility = Visibility.Visible;
+            Bio.Text = savedBio.Length == 0 ? "Chưa có lời giới thiệu." : savedBio;
+            try { Cover.ImageSource = savedCover == null ? null : Decode(savedCover); }
+            catch (Exception) { Cover.ImageSource = null; }
+        }
+
+        private void BeginEdit(object sender, RoutedEventArgs e)
+        {
+            if (target != null) return;
+            draftCover = savedCover;
+            BioInput.Text = savedBio;
+            OwnerActions.Visibility = ParticipationPanel.Visibility = Bio.Visibility = Visibility.Collapsed;
+            Editor.Visibility = Visibility.Visible;
+            BioInput.Focus();
+        }
+
+        private void ChooseCover(object sender, RoutedEventArgs e)
+        {
+            var picker = new OpenFileDialog { Filter = "Ảnh JPG hoặc PNG|*.jpg;*.jpeg;*.png" };
+            if (picker.ShowDialog() != true) return;
+            try
             {
-                try
+                if (new FileInfo(picker.FileName).Length > 10 * 1024 * 1024) throw new InvalidDataException();
+                var image = Decode(File.ReadAllBytes(picker.FileName));
+                using var output = new MemoryStream();
+                var encoder = new JpegBitmapEncoder { QualityLevel = 85 };
+                encoder.Frames.Add(BitmapFrame.Create(image));
+                encoder.Save(output);
+                if (output.Length > 1000000) throw new InvalidDataException();
+                draftCover = output.ToArray();
+                Cover.ImageSource = image;
+            }
+            catch (Exception) { MessageBox.Show("Hãy chọn ảnh JPG hoặc PNG tối đa 10 MB. Ảnh ngang sẽ hiển thị tốt hơn."); }
+        }
+
+        private void ClearCover(object sender, RoutedEventArgs e)
+        {
+            draftCover = null;
+            Cover.ImageSource = null;
+        }
+
+        private void CancelEdit(object sender, RoutedEventArgs e) => ShowPublicInfo();
+
+        private async void SaveEdit(object sender, RoutedEventArgs e)
+        {
+            if (target != null) return;
+            Editor.IsEnabled = false;
+            try
+            {
+                var bio = BioInput.Text.Trim();
+                using var response = await ApiClient.Http.PutAsJsonAsync("api/profiles", new { bio, cover = draftCover });
+                if (response.StatusCode == System.Net.HttpStatusCode.ServiceUnavailable)
                 {
-                    var bitmap = new BitmapImage();
-                    bitmap.BeginInit();
-                    bitmap.UriSource = new Uri(url, UriKind.Absolute);
-                    bitmap.CacheOption = BitmapCacheOption.OnLoad;
-                    bitmap.EndInit();
-                    brush.ImageSource = bitmap;
-                    textBlock.Visibility = Visibility.Collapsed;
+                    MessageBox.Show("Cần chạy PublicProfiles.sql trên database trước khi lưu.");
                     return;
                 }
-                catch
-                {
-                    // Fallback ve chu cai viet tat neu khong tai duoc anh
-                }
+                response.EnsureSuccessStatusCode();
+                savedBio = bio;
+                savedCover = draftCover;
+                ShowPublicInfo();
             }
-            brush.ImageSource = null;
-            textBlock.Visibility = Visibility.Visible;
+            catch (Exception) { MessageBox.Show("Chưa lưu được hồ sơ. Vui lòng thử lại."); }
+            finally { Editor.IsEnabled = true; }
         }
 
-        // Trích xuất 2 chữ cái đầu đại diện avatar (VD: Nguyễn Kim Loan -> KL)
-        private string GetInitials(string fullName)
-        {
-            if (string.IsNullOrWhiteSpace(fullName)) return "U";
-
-            var parts = fullName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length == 1)
-                return parts[0].Length >= 2 ? parts[0].Substring(0, 2).ToUpper() : parts[0].ToUpper();
-
-            return $"{char.ToUpper(parts[^2][0])}{char.ToUpper(parts[^1][0])}";
-        }
+        private void ShowMine(object sender, RoutedEventArgs e) => MainWindow.Instance?.NavigateTo(new AccountView());
 
         private sealed record Participation(bool IsMentor, bool IsStudent);
         private Participation? current;
@@ -120,7 +139,7 @@ namespace GlobalSuccess.Desktop.Views.Account
         private void ShowParticipation(Participation value)
         {
             current = value;
-            ParticipationBadge.Text = SidebarParticipation.Text = (value.IsMentor, value.IsStudent) switch
+            ParticipationBadge.Text = (value.IsMentor, value.IsStudent) switch
             {
                 (true, true) => "Mentor · Student",
                 (true, false) => "Mentor",
@@ -129,32 +148,14 @@ namespace GlobalSuccess.Desktop.Views.Account
             };
         }
 
-        private async Task LoadParticipation()
-        {
-            try
-            {
-                var value = await ApiClient.Http.GetFromJsonAsync<Participation>("api/user/participation");
-                if (value != null) ShowParticipation(value);
-            }
-            catch (Exception)
-            {
-                ParticipationBadge.Text = "Chưa tải được trạng thái";
-            }
-        }
-
-        private async void ToggleParticipation(object sender, RoutedEventArgs e)
+        private void ToggleParticipation(object sender, RoutedEventArgs e)
         {
             if (ParticipationPanel.IsVisible)
             {
                 ParticipationPanel.Visibility = Visibility.Collapsed;
                 return;
             }
-            if (current == null) await LoadParticipation();
-            if (current == null)
-            {
-                MessageBox.Show("Không tải được trạng thái. Kiểm tra kết nối và hai cột is_mentor, is_student.");
-                return;
-            }
+            if (current == null || target != null) return;
             Mentor.IsChecked = current.IsMentor;
             Student.IsChecked = current.IsStudent;
             ParticipationPanel.Visibility = Visibility.Visible;
@@ -187,11 +188,6 @@ namespace GlobalSuccess.Desktop.Views.Account
         private void BtnHome_Click(object sender, RoutedEventArgs e)
         {
             MainWindow.Instance?.NavigateTo(new Home.HomeView());
-        }
-
-        private void BtnEditProfile_Click(object sender, RoutedEventArgs e)
-        {
-            MainWindow.Instance?.NavigateTo(new AccountSettingsView());
         }
 
         private void BtnSupport_Click(object sender, RoutedEventArgs e)

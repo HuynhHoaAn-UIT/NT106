@@ -14,6 +14,13 @@ public partial class MentorDialog : Window
             && uri.Scheme is "http" or "https" ? uri : null;
     }
 
+    private void OpenProfile(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: Profile person }) return;
+        Close();
+        MainWindow.Instance?.NavigateTo(new Account.AccountView(person.UserId));
+    }
+
     public MentorDialog(ScholarshipItem item)
     {
         InitializeComponent();
