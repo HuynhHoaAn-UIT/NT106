@@ -11,6 +11,7 @@ namespace GlobalSuccess.Desktop.Views.Community;
 public partial class PostFeed : UserControl
 {
     public bool Mine { get; set; }
+    public long? AuthorId { get; set; }
 
     private sealed record Post(long PostId, string Author, string Content, DateTime CreatedUtc)
     {
@@ -40,6 +41,7 @@ public partial class PostFeed : UserControl
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
             var url = $"api/community/posts?mine={Mine}";
+            if (!Mine && AuthorId.HasValue) url += $"&authorId={AuthorId.Value}";
             if (older && posts.Count > 0) url += $"&before={posts[^1].PostId}";
             var page = await ApiClient.Http.GetFromJsonAsync<Post[]>(url, timeout.Token);
             if (!IsLoaded || page == null) return;
@@ -48,6 +50,7 @@ public partial class PostFeed : UserControl
             More.Visibility = page.Length == 20 ? Visibility.Visible : Visibility.Collapsed;
             FeedStatus.Text = posts.Count > 0 ? "" : Mine
                 ? "Bạn chưa đăng bài viết nào."
+                : AuthorId.HasValue ? "Người này chưa đăng bài viết nào."
                 : "Chưa có bài viết. Hãy chia sẻ bài đầu tiên!";
         }
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException)

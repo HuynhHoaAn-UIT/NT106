@@ -10,10 +10,11 @@ namespace GlobalSuccess.Desktop.Views.Account
 {
     public partial class AccountView : UserControl
     {
-        private sealed record PublicProfile(string FullName, string? AvatarUrl, bool IsMentor,
+        private sealed record PublicProfile(long UserId, bool IsOwner, string FullName, string? AvatarUrl, bool IsMentor,
             bool IsStudent, string Bio, byte[]? Cover);
 
         private readonly long? target;
+        private bool isOwner;
         private string savedBio = "";
         private byte[]? savedCover, draftCover;
 
@@ -30,7 +31,8 @@ namespace GlobalSuccess.Desktop.Views.Account
             {
                 var path = target == null ? "api/profiles" : $"api/profiles/{target}";
                 var profile = await ApiClient.Http.GetFromJsonAsync<PublicProfile>(path);
-                if (profile == null) throw new InvalidDataException();
+                if (profile == null || profile.UserId <= 0) throw new InvalidDataException();
+                isOwner = profile.IsOwner;
                 FullName.Text = profile.FullName;
                 Initials.Text = ProfileButton.Initials(profile.FullName);
                 Avatar.ImageSource = ProfileButton.Avatar(profile.AvatarUrl);
@@ -39,11 +41,9 @@ namespace GlobalSuccess.Desktop.Views.Account
                 savedCover = profile.Cover;
                 ShowPublicInfo();
                 Card.Visibility = Visibility.Visible;
-                if (target == null)
-                {
-                    MyPostFeed.Content ??= new Community.PostFeed { Mine = true };
-                    MyPosts.Visibility = Visibility.Visible;
-                }
+                PostsHeading.Text = isOwner ? "Bài viết của tôi" : $"Bài viết của {profile.FullName}";
+                ProfileFeed.Content ??= new Community.PostFeed { Mine = isOwner, AuthorId = profile.UserId };
+                ProfilePosts.Visibility = Visibility.Visible;
                 Feedback.Text = "";
             }
             catch (Exception) { Feedback.Text = "Không tải được hồ sơ hoặc tài khoản không còn hoạt động."; }
@@ -69,7 +69,7 @@ namespace GlobalSuccess.Desktop.Views.Account
 
         private void ShowPublicInfo()
         {
-            OwnerActions.Visibility = target == null ? Visibility.Visible : Visibility.Collapsed;
+            OwnerActions.Visibility = isOwner ? Visibility.Visible : Visibility.Collapsed;
             Editor.Visibility = Visibility.Collapsed;
             Bio.Visibility = Visibility.Visible;
             Bio.Text = savedBio.Length == 0 ? "Chưa có lời giới thiệu." : savedBio;
@@ -79,7 +79,7 @@ namespace GlobalSuccess.Desktop.Views.Account
 
         private void BeginEdit(object sender, RoutedEventArgs e)
         {
-            if (target != null) return;
+            if (!isOwner) return;
             draftCover = savedCover;
             BioInput.Text = savedBio;
             OwnerActions.Visibility = ParticipationPanel.Visibility = Bio.Visibility = Visibility.Collapsed;
@@ -116,7 +116,7 @@ namespace GlobalSuccess.Desktop.Views.Account
 
         private async void SaveEdit(object sender, RoutedEventArgs e)
         {
-            if (target != null) return;
+            if (!isOwner) return;
             Editor.IsEnabled = false;
             try
             {
@@ -160,7 +160,7 @@ namespace GlobalSuccess.Desktop.Views.Account
                 ParticipationPanel.Visibility = Visibility.Collapsed;
                 return;
             }
-            if (current == null || target != null) return;
+            if (current == null || !isOwner) return;
             Mentor.IsChecked = current.IsMentor;
             Student.IsChecked = current.IsStudent;
             ParticipationPanel.Visibility = Visibility.Visible;

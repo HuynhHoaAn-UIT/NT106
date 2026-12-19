@@ -35,7 +35,7 @@ public sealed class PublicProfilesController(IConfiguration config) : Controller
         }
         return Ok(new
         {
-            info.userId, info.fullName, info.avatarUrl,
+            info.userId, info.fullName, info.avatarUrl, isOwner = (id ?? me) == me,
             isMentor = Convert.ToBoolean(info.mentor), isStudent = Convert.ToBoolean(info.student),
             bio = extra?.Bio ?? "", cover = extra?.Cover
         });

@@ -15,12 +15,13 @@ public sealed class CommunityController(IConfiguration config) : ControllerBase
     public sealed record CreatePost(string Content, Guid RequestId);
 
     [HttpGet]
-    public async Task<IActionResult> List([FromQuery] long? before = null, [FromQuery] bool mine = false)
+    public async Task<IActionResult> List([FromQuery] long? before = null,
+        [FromQuery] bool mine = false, [FromQuery] long? authorId = null)
     {
-        if (before <= 0) return BadRequest();
+        if (before <= 0 || authorId <= 0) return BadRequest();
         if (!long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var me))
             return Unauthorized();
-        long? authorId = mine ? me : null;
+        if (mine) authorId = me;
         await using var db = new MySqlConnection(connectionString);
         return Ok(await db.QueryAsync("""
             SELECT p.post_id AS postId, u.full_name AS author, p.content AS content,
