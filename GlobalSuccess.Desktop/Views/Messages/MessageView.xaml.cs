@@ -75,8 +75,18 @@ public partial class MessageView : UserControl
         MainWindow.Instance?.NavigateTo(new SignInView());
     }
 
+    private void OpenChatProfile(object sender, RoutedEventArgs e)
+    {
+        if (selected == null || pending != null) return;
+        if ((!string.IsNullOrWhiteSpace(Composer.Text) || chats.Values.Any(c => c != selected && c.Draft.Length > 0))
+            && MessageBox.Show("Rời tin nhắn sẽ mất bản nháp. Mở hồ sơ?", "Xem hồ sơ",
+                MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        MainWindow.Instance?.NavigateTo(new Account.AccountView(selected.Id));
+    }
+
     private void RefreshControls()
     {
+        ChatProfile.IsEnabled = selected != null && pending == null;
         OpenChat.IsEnabled = connection != null;
         SendButton.IsEnabled = Composer.IsEnabled =
             connection != null && selected != null && pending == null;

@@ -28,31 +28,23 @@
                                     <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
 
-                                <!-- AVATAR -->
-                                <Ellipse Width="36"
-                                         Height="36"
-                                         Fill="#D8E2F1"/>
-
-                                <TextBlock Grid.Column="0"
-                                           Text="{Binding Initials}"
-                                           FontFamily="Inter"
-                                           FontSize="10"
-                                           FontWeight="Bold"
-                                           Foreground="#211B70"
-                                           HorizontalAlignment="Center"
-                                           VerticalAlignment="Center"/>
-
-                                <!-- USER INFO -->
-                                <StackPanel Grid.Column="1"
-                                            VerticalAlignment="Center"
-                                            Margin="10,0,0,0">
-
-                                    <TextBlock Text="{Binding Author}"
-                                               FontFamily="Inter"
-                                               FontSize="12"
-                                               FontWeight="SemiBold"
-                                               Foreground="#0F172A"/>
-
+                                <Button Click="OpenAuthor" ToolTip="Xem hồ sơ" Cursor="Hand" Padding="0"
+                                        BorderThickness="0" Background="Transparent" AutomationProperties.Name="{Binding Author}">
+                                    <Grid Width="36" Height="36">
+                                        <Ellipse Fill="#D8E2F1"/>
+                                        <TextBlock Text="{Binding Initials}" FontSize="11" FontWeight="Bold" Foreground="#211B70"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        <Ellipse>
+                                            <Ellipse.Fill><ImageBrush ImageSource="{Binding Photo}" Stretch="UniformToFill"/></Ellipse.Fill>
+                                        </Ellipse>
+                                    </Grid>
+                                </Button>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0,0,0">
+                                    <Button Click="OpenAuthor" Cursor="Hand" ToolTip="Xem hồ sơ" HorizontalAlignment="Left"
+                                            BorderThickness="0" Background="Transparent" Padding="0">
+                                        <TextBlock Text="{Binding Author}" FontFamily="Inter" FontSize="13"
+                                                   FontWeight="SemiBold" Foreground="#211B70"/>
+                                    </Button>
                                     <TextBlock Text="{Binding DisplayTime}"
                                                FontFamily="Inter"
                                                FontSize="10"

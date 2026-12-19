@@ -467,8 +467,11 @@
                                 <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
                             <StackPanel Margin="16,12">
-                                <TextBlock x:Name="ChatTitle" Text="Chọn người nhận" FontSize="15"
+                                <Button x:Name="ChatProfile" Click="OpenChatProfile" IsEnabled="False" HorizontalAlignment="Left"
+                                        Background="Transparent" BorderThickness="0" Cursor="Hand" Padding="0" ToolTip="Xem hồ sơ">
+                                    <TextBlock x:Name="ChatTitle" Text="Chọn người nhận" FontSize="15"
                                            FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                </Button>
                                 <TextBlock Text="Cuộn lên để xem tin nhắn cũ." Margin="0,4,0,0"
                                            Foreground="#64748B" TextWrapping="Wrap"/>
                             </StackPanel>

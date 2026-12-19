@@ -23,6 +23,9 @@ namespace GlobalSuccess.Desktop.Views.Account
         {
             target = userId;
             InitializeComponent();
+            // Configure the feed before Loaded. Profile and posts load independently.
+            ProfileFeed.Mine = userId == null;
+            ProfileFeed.AuthorId = userId;
         }
 
         private async void UserControl_Loaded(object sender, RoutedEventArgs e)
@@ -34,6 +37,7 @@ namespace GlobalSuccess.Desktop.Views.Account
                 if (profile == null || profile.UserId <= 0) throw new InvalidDataException();
                 isOwner = profile.IsOwner;
                 FullName.Text = profile.FullName;
+                AccountId.Text = $"ID #{profile.UserId}";
                 Initials.Text = ProfileButton.Initials(profile.FullName);
                 Avatar.ImageSource = ProfileButton.Avatar(profile.AvatarUrl);
                 ShowParticipation(new Participation(profile.IsMentor, profile.IsStudent));
@@ -42,8 +46,6 @@ namespace GlobalSuccess.Desktop.Views.Account
                 ShowPublicInfo();
                 Card.Visibility = Visibility.Visible;
                 PostsHeading.Text = isOwner ? "Bài viết của tôi" : $"Bài viết của {profile.FullName}";
-                ProfileFeed.Content ??= new Community.PostFeed { Mine = isOwner, AuthorId = profile.UserId };
-                ProfilePosts.Visibility = Visibility.Visible;
                 Feedback.Text = "";
             }
             catch (Exception) { Feedback.Text = "Không tải được hồ sơ hoặc tài khoản không còn hoạt động."; }

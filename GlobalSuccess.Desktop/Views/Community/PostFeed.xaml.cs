@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using GlobalSuccess.Desktop.Services;
+using GlobalSuccess.Desktop.Views.Account;
 
 namespace GlobalSuccess.Desktop.Views.Community;
 
@@ -13,8 +14,9 @@ public partial class PostFeed : UserControl
     public bool Mine { get; set; }
     public long? AuthorId { get; set; }
 
-    private sealed record Post(long PostId, string Author, string Content, DateTime CreatedUtc)
+    private sealed record Post(long PostId, long AuthorId, string Author, string? AvatarUrl, string Content, DateTime CreatedUtc)
     {
+        public System.Windows.Media.Imaging.BitmapImage? Photo => ProfileButton.Avatar(AvatarUrl);
         public string Initials => CommunityProfile.Abbreviate(Author);
         public string DisplayTime => CreatedUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm");
     }
@@ -27,6 +29,12 @@ public partial class PostFeed : UserControl
         InitializeComponent();
         Feed.ItemsSource = posts;
         Loaded += async (_, _) => await LoadAsync(false);
+    }
+
+    private void OpenAuthor(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: Post post } && post.AuthorId > 0)
+            MainWindow.Instance?.NavigateTo(new AccountView(post.AuthorId));
     }
 
     private async void Refresh_Click(object sender, RoutedEventArgs e) => await LoadAsync(false);
@@ -44,7 +52,13 @@ public partial class PostFeed : UserControl
             if (!Mine && AuthorId.HasValue) url += $"&authorId={AuthorId.Value}";
             if (older && posts.Count > 0) url += $"&before={posts[^1].PostId}";
             var page = await ApiClient.Http.GetFromJsonAsync<Post[]>(url, timeout.Token);
-            if (!IsLoaded || page == null) return;
+            if (!IsLoaded) return;
+            if (page == null) throw new JsonException();
+            if (AuthorId.HasValue && page.Any(post => post.AuthorId != AuthorId.Value))
+            {
+                FeedStatus.Text = "Dữ liệu không khớp hồ sơ. Vui lòng khởi động lại API mới nhất.";
+                return;
+            }
             if (!older) posts.Clear();
             foreach (var post in page) posts.Add(post);
             More.Visibility = page.Length == 20 ? Visibility.Visible : Visibility.Collapsed;

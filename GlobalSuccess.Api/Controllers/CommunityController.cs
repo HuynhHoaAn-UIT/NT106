@@ -24,7 +24,8 @@ public sealed class CommunityController(IConfiguration config) : ControllerBase
         if (mine) authorId = me;
         await using var db = new MySqlConnection(connectionString);
         return Ok(await db.QueryAsync("""
-            SELECT p.post_id AS postId, u.full_name AS author, p.content AS content,
+            SELECT p.post_id AS postId, p.author_id AS authorId, u.full_name AS author,
+                   u.avatar_url AS avatarUrl, p.content AS content,
                    p.created_at AS createdUtc
             FROM CommunityPosts p JOIN Users u ON u.user_id = p.author_id
             WHERE u.status = 'ACTIVE'
