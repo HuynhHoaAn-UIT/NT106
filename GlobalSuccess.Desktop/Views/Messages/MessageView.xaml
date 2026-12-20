@@ -429,17 +429,29 @@
                                 <StackPanel DockPanel.Dock="Top">
                                     <TextBlock x:Name="MyId" Text="Đang xác thực ID…" FontWeight="SemiBold"
                                                Foreground="#211B70" FontSize="15" Margin="0,0,0,16"/>
-                                    <TextBlock Text="ID người nhận" Foreground="#475569" Margin="0,0,0,6"/>
+                                    <TextBlock Text="Tìm theo tên hoặc ID" Foreground="#475569" Margin="0,0,0,6"/>
                                     <DockPanel>
                                         <Button x:Name="OpenChat" Content="Mở chat" Width="82" DockPanel.Dock="Right"
                                                 Style="{StaticResource PrimaryButtonStyle}" Click="Open_Click" IsEnabled="False"/>
-                                        <TextBox x:Name="RecipientId" MaxLength="19" Margin="0,0,8,0" Padding="8,0"
+                                        <TextBox x:Name="RecipientId" MaxLength="150" Margin="0,0,8,0" Padding="8,0"
                                                  VerticalContentAlignment="Center" KeyDown="Recipient_KeyDown"/>
                                     </DockPanel>
                                     <TextBlock x:Name="DirectoryHint" Foreground="#64748B" TextWrapping="Wrap"
-                                               Text="Nhập ID hiển thị trên máy của người nhận." Margin="0,10,0,18"/>
-                                    <TextBlock Text="Danh sách trò chuyện" FontWeight="SemiBold" FontSize="14"/>
+                                               Text="Đang tải danh sách…" Margin="0,10,0,18"/>
+                                    <TextBlock x:Name="ListTitle" Text="Danh sách trò chuyện" FontWeight="SemiBold" FontSize="14"/>
                                 </StackPanel>
+                                <Grid>
+                                <ListBox x:Name="Matches" Visibility="Collapsed" Margin="0,10,0,0" BorderThickness="0"
+                                         SelectionChanged="ChooseMatch" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="6,8">
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                <TextBlock Text="{Binding Summary}" Foreground="#475569"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
                                 <ListBox x:Name="Contacts" Margin="0,10,0,0" BorderThickness="0" SelectedValuePath="Id"
                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled" SelectionChanged="SelectChat">
                                     <ListBox.ItemContainerStyle>
@@ -457,6 +469,7 @@
                                         </DataTemplate>
                                     </ListBox.ItemTemplate>
                                 </ListBox>
+                                </Grid>
                             </DockPanel>
                         </Border>
 

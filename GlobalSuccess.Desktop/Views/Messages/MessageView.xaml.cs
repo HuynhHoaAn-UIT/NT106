@@ -56,6 +56,7 @@ public partial class MessageView : UserControl
     public MessageView()
     {
         InitializeComponent();
+        RecipientId.TextChanged += (_, _) => FilterDirectory();
         Loaded += Connect;
         History.ScrollChanged += (_, e) =>
         {
@@ -87,9 +88,10 @@ public partial class MessageView : UserControl
     private void RefreshControls()
     {
         ChatProfile.IsEnabled = selected != null && pending == null;
-        OpenChat.IsEnabled = connection != null;
+        OpenChat.IsEnabled = connection != null && directoryReady && Matches.Items.Count == 1;
         SendButton.IsEnabled = Composer.IsEnabled =
-            connection != null && selected != null && pending == null;
+            connection != null && selected != null && pending == null &&
+            active.Contains(selected.Id) && string.IsNullOrWhiteSpace(RecipientId.Text);
         if (selected != null) ChatTitle.Text = $"{selected.Name} · ID {selected.Id}";
     }
 
@@ -108,6 +110,7 @@ public partial class MessageView : UserControl
         var stop = session.Token;
         try
         {
+            _ = WatchDirectoryAsync(stop);
             while (!stop.IsCancellationRequested)
             {
                 using var client = new SocketClient();
@@ -140,7 +143,6 @@ public partial class MessageView : UserControl
                     ConnectionStatus.Text = "Đã kết nối · Nhắn tin riêng";
                     connection = client;
                     RefreshControls();
-                    _ = LoadUsersAsync(client, stop);
                     if (selected != null) _ = LoadHistoryAsync(selected);
                     while (!stop.IsCancellationRequested)
                     {
@@ -184,37 +186,99 @@ public partial class MessageView : UserControl
         return chat;
     }
 
-    private async Task LoadUsersAsync(SocketClient client, CancellationToken stop)
+    private HashSet<long> active = new();
+    private bool directoryReady;
+    private bool firstList = true;
+
+    // Mỗi máy có thể chạy Socket Server riêng. Danh bạ lấy từ API dùng chung dữ liệu.
+    private async Task WatchDirectoryAsync(CancellationToken stop)
+    {
+        try
+        {
+            while (!stop.IsCancellationRequested)
+            {
+                await LoadUsersAsync(stop);
+                await Task.Delay(directoryReady ? 2000 : 5000, stop);
+            }
+        }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
+    }
+
+    private async Task LoadUsersAsync(CancellationToken stop)
     {
         try
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stop);
             timeout.CancelAfter(TimeSpan.FromSeconds(5));
             var users = await ApiClient.Http.GetFromJsonAsync<DirectoryUser[]>("api/user/list", timeout.Token);
-            if (stop.IsCancellationRequested || connection != client) return;
+            if (stop.IsCancellationRequested) return;
+            if (users == null) throw new JsonException();
+            var next = new HashSet<long>();
             Chat? recent = null;
-            foreach (var user in users ?? Array.Empty<DirectoryUser>())
+            foreach (var user in users)
             {
-                if (user == null || user.UserId <= 0 || user.UserId == myId) continue;
+                if (user == null || user.UserId <= 0 || user.UserId == myId || !next.Add(user.UserId)) continue;
                 var chat = GetChat(user.UserId);
-                chat.Update(chat.Unread, user.FullName);
+                if (!active.Contains(chat.Id) && !Contacts.Items.Contains(chat)) Contacts.Items.Add(chat);
+                if (chat.Name != user.FullName) chat.Update(chat.Unread, user.FullName);
                 if (user.LastMessageId > 0) recent ??= chat;
             }
-            // SelectionChanged tải lịch sử. Không đổi người nhận nếu đã chọn hoặc đang nhập ID.
-            if (recent != null && selected == null && string.IsNullOrWhiteSpace(RecipientId.Text))
+            active = next;
+            directoryReady = true;
+            foreach (var item in Contacts.Items.Cast<Chat>().Where(c => !active.Contains(c.Id)).ToArray())
+                Contacts.Items.Remove(item);
+            if (firstList && recent != null && selected == null && string.IsNullOrWhiteSpace(RecipientId.Text))
             {
                 Contacts.SelectedItem = recent;
                 Contacts.ScrollIntoView(recent);
             }
-            DirectoryHint.Text = "Chọn tên bên dưới hoặc nhập ID người nhận.";
-            RefreshControls();
+            firstList = false;
+            FilterDirectory();
         }
         catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or
             JsonException or NotSupportedException or IOException)
         {
-            if (!stop.IsCancellationRequested && connection == client)
-                DirectoryHint.Text = "Chưa tải được danh sách. Nhập ID hiển thị ở cửa sổ người nhận.";
+            if (stop.IsCancellationRequested) return;
+            directoryReady = false;
+            FilterDirectory();
         }
+    }
+
+    private void FilterDirectory()
+    {
+        string query = RecipientId.Text.Trim();
+        bool searching = query.Length > 0;
+        bool numeric = long.TryParse(query, out long id);
+        var results = !searching ? Array.Empty<Chat>() : active.Select(key => chats[key])
+            .Where(c => numeric ? c.Id == id : c.Name.Contains(query, StringComparison.CurrentCultureIgnoreCase))
+            .OrderBy(c => c.Name).ThenBy(c => c.Id).ToArray();
+        if (!Matches.Items.Cast<Chat>().SequenceEqual(results)) Matches.ItemsSource = results;
+        Contacts.Visibility = searching ? Visibility.Collapsed : Visibility.Visible;
+        Matches.Visibility = searching ? Visibility.Visible : Visibility.Collapsed;
+        Matches.IsEnabled = directoryReady;
+        ListTitle.Text = searching ? "Kết quả tìm kiếm" : "Danh sách trò chuyện";
+        DirectoryHint.Text = !directoryReady ? "Chưa tải được danh sách. Đang thử lại…"
+            : !searching ? "Nhập tên hoặc ID để tìm người nhận."
+            : results.Length == 0 ? "Không tìm thấy người nhận đang hoạt động."
+            : results.Length == 1 ? "Chọn kết quả hoặc nhấn Enter."
+            : "Chọn đúng người theo ID bên dưới.";
+        RefreshControls();
+    }
+
+    private void ChooseMatch(object sender, SelectionChangedEventArgs e)
+    {
+        if (Matches.SelectedItem is Chat chat && directoryReady) OpenRecipient(chat);
+    }
+
+    private void OpenRecipient(Chat chat)
+    {
+        if (!active.Contains(chat.Id)) return;
+        RecipientId.Clear();
+        Notice.Text = "";
+        if (Contacts.SelectedItem == chat) _ = LoadHistoryAsync(chat);
+        else Contacts.SelectedItem = chat;
+        Contacts.ScrollIntoView(chat);
+        Composer.Focus();
     }
 
     private void Recipient_KeyDown(object sender, KeyEventArgs e)
@@ -226,17 +290,8 @@ public partial class MessageView : UserControl
 
     private void Open_Click(object sender, RoutedEventArgs e)
     {
-        if (!long.TryParse(RecipientId.Text.Trim(), out long id) || id <= 0 || id == myId)
-        {
-            Notice.Text = "Nhập ID hợp lệ của một tài khoản khác.";
-            return;
-        }
-        Notice.Text = "";
-        if (selected?.Id == id) _ = LoadHistoryAsync(selected);
-        else Contacts.SelectedItem = GetChat(id);
-        Contacts.ScrollIntoView(Contacts.SelectedItem);
-        RecipientId.Text = id.ToString();
-        Composer.Focus();
+        if (directoryReady && Matches.Items.Count == 1 && Matches.Items[0] is Chat chat)
+            OpenRecipient(chat);
     }
 
     private void SelectChat(object sender, SelectionChangedEventArgs e)
@@ -245,7 +300,7 @@ public partial class MessageView : UserControl
         if (selected != null) selected.Draft = Composer.Text;
         selected = chat;
         chat.Update(0);
-        RecipientId.Text = chat.Id.ToString();
+        RecipientId.Clear();
         Composer.Text = chat.Draft;
         Notice.Text = "";
         Render(chat);
@@ -260,7 +315,7 @@ public partial class MessageView : UserControl
         History.ScrollToEnd();
     }
 
-    private const string HistoryError = "Chưa tải được lịch sử. Nhấn Mở chat để thử lại.";
+    private const string HistoryError = "Chưa tải được lịch sử. Tìm và mở lại người nhận để thử lại.";
 
     private async Task LoadHistoryAsync(Chat chat, long? cursor = null)
     {
@@ -322,9 +377,9 @@ public partial class MessageView : UserControl
     {
         if (connection is not { } client || selected == null || pending != null || lifetime == null)
             return;
-        if (!long.TryParse(RecipientId.Text.Trim(), out long target) || target != selected.Id)
+        if (!string.IsNullOrWhiteSpace(RecipientId.Text) || !active.Contains(selected.Id))
         {
-            Notice.Text = "ID đã thay đổi. Chọn Mở chat để xác nhận người nhận trước khi gửi.";
+            Notice.Text = "Chọn người nhận đang hoạt động trước khi gửi.";
             return;
         }
         string text = Composer.Text.Trim();
