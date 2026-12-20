@@ -3,7 +3,8 @@
              xmlns:profile="clr-namespace:GlobalSuccess.Desktop.Views.Account"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:svgc="http://sharpvectors.codeplex.com/svgc/"
-             xmlns:sch="clr-namespace:GlobalSuccess.Desktop.Views.Scholarship">
+             xmlns:sch="clr-namespace:GlobalSuccess.Desktop.Views.Scholarship"
+             xmlns:comm="clr-namespace:GlobalSuccess.Desktop.Views.Community">
 
     <UserControl.Resources>
 
@@ -418,11 +419,48 @@
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Margin="24,18,24,24">
                     <TabControl Background="Transparent" BorderThickness="0">
-                        <TabItem Header="Học bổng" Padding="15,8">
-                            <sch:ScholarshipBoard x:Name="Board" SavedOnly="True" Margin="0,12,0,0"/>
+                        <TabControl.Resources>
+                            <Style TargetType="TabItem">
+                                <Setter Property="Cursor" Value="Hand"/>
+                                <Setter Property="FontFamily" Value="Inter"/>
+                                <Setter Property="FontSize" Value="12"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                <Setter Property="Foreground" Value="#64748B"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="TabItem">
+                                            <Border x:Name="TabBorder"
+                                                    Background="White"
+                                                    BorderBrush="#E2E8F0"
+                                                    BorderThickness="1"
+                                                    CornerRadius="8"
+                                                    Padding="18,9"
+                                                    Margin="0,0,8,0">
+                                                <ContentPresenter ContentSource="Header"
+                                                                  HorizontalAlignment="Center"
+                                                                  VerticalAlignment="Center"/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="TabBorder" Property="Background" Value="#EEEDFA"/>
+                                                    <Setter Property="Foreground" Value="#211B70"/>
+                                                </Trigger>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter TargetName="TabBorder" Property="Background" Value="#211B70"/>
+                                                    <Setter TargetName="TabBorder" Property="BorderBrush" Value="#211B70"/>
+                                                    <Setter Property="Foreground" Value="White"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </TabControl.Resources>
+                        <TabItem Header="Học bổng">
+                            <sch:ScholarshipBoard x:Name="Board" SavedOnly="True" Margin="0,16,0,0"/>
                         </TabItem>
-                        <TabItem Header="Bài viết" Padding="15,8">
-                            <TextBlock Text="Chưa hỗ trợ lưu bài viết." Margin="0,20,0,0"/>
+                        <TabItem Header="Bài viết">
+                            <comm:PostFeed x:Name="SavedPostsFeed" SavedOnly="True" Margin="0,16,0,0"/>
                         </TabItem>
                     </TabControl>
                 </StackPanel>
