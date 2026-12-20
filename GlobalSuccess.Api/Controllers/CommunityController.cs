@@ -16,6 +16,23 @@ public sealed class CommunityController(IConfiguration config) : ControllerBase
     public sealed record UpdatePost(string Content);
     public sealed record CreateComment(string Content);
 
+    // Dùng class có constructor mặc định để Dapper map từng property (tránh lệch kiểu constructor với BIGINT/UInt64 của MySQL).
+    private sealed class PostRow
+    {
+        public long PostId { get; set; }
+        public long AuthorId { get; set; }
+        public string Author { get; set; } = "";
+        public string? AvatarUrl { get; set; }
+        public string Content { get; set; } = "";
+        public DateTime CreatedUtc { get; set; }
+        public int LikeCount { get; set; }
+        public int CommentCount { get; set; }
+        public bool IsLiked { get; set; }
+        public bool IsSaved { get; set; }
+        public bool CanEdit { get; set; }
+        public bool CanDelete { get; set; }
+    }
+
     private bool TryGetUserId(out long userId) =>
         long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out userId);
 
@@ -45,7 +62,7 @@ public sealed class CommunityController(IConfiguration config) : ControllerBase
         await using var db = new MySqlConnection(connectionString);
         var isAdmin = await IsActiveAdminAsync(db, me);
         // Chuyển savedOnly sang 1/0 để so sánh an toàn với kiểu số trong MySQL; dùng Dapper dynamic + alias AS để khớp JSON camelCase phía client.
-        return Ok(await db.QueryAsync("""
+        return Ok(await db.QueryAsync<PostRow>("""
             SELECT p.post_id AS postId, p.author_id AS authorId, u.full_name AS author,
                    u.avatar_url AS avatarUrl, p.content AS content,
                    p.created_at AS createdUtc,
