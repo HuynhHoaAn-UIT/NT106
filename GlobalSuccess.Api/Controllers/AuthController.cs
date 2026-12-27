@@ -15,13 +15,15 @@ namespace GlobalSuccess.Api.Controllers
         private readonly EmailService _emailService;
         private readonly string _connectionString;
         private readonly OtpStore codes;
+        private readonly ILogger<AuthController> _logger;
 
-        public AuthController(IConfiguration config, JwtTokenService jwtService, EmailService emailService, OtpStore otpStore)
+        public AuthController(IConfiguration config, JwtTokenService jwtService, EmailService emailService, OtpStore otpStore, ILogger<AuthController> logger)
         {
             _config = config;
             _jwtService = jwtService;
             _emailService = emailService;
             codes = otpStore;
+            _logger = logger;
             // Đọc chuỗi kết nối MySQL Azure từ appsettings.json
             _connectionString = _config.GetConnectionString("DefaultConnection")
                 ?? throw new InvalidOperationException("Chưa cấu hình ConnectionStrings:DefaultConnection trong appsettings.json");
@@ -98,22 +100,35 @@ namespace GlobalSuccess.Api.Controllers
                 }
             }
 
+            string clientIp = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
             if (user == null)
+            {
+                _logger.LogWarning("Đăng nhập thất bại: không tìm thấy tài khoản {Email} từ IP {ClientIp}", request.Email, clientIp);
                 return Unauthorized("Email hoặc Mật khẩu không chính xác.");
+            }
 
             // [Task 30.1] Chặn đăng nhập nếu tài khoản đã bị xóa hoặc vô hiệu hóa
             string accountStatus = (string?)user.status ?? "ACTIVE";
             if (!string.Equals(accountStatus, "ACTIVE", StringComparison.OrdinalIgnoreCase))
+            {
+                _logger.LogWarning("Đăng nhập bị chặn: tài khoản {Email} đang ở trạng thái {Status} từ IP {ClientIp}", request.Email, accountStatus, clientIp);
                 return Unauthorized("Tài khoản này đã bị xóa hoặc vô hiệu hóa.");
+            }
 
             // So khớp mật khẩu với chuỗi hash trong database
             bool isPasswordCorrect = BCrypt.Net.BCrypt.Verify(request.Password, (string)user.password_hash);
             if (!isPasswordCorrect)
+            {
+                _logger.LogWarning("Đăng nhập thất bại: sai mật khẩu cho {Email} từ IP {ClientIp}", request.Email, clientIp);
                 return Unauthorized("Email hoặc Mật khẩu không chính xác.");
+            }
 
             // Sinh chuỗi JWT Token (Task 26)
             string role = ((string?)user.account_role) switch { "Admin" => "Admin", "Mentor" => "Mentor", _ => "User" };
             string token = _jwtService.CreateToken((long)user.user_id, (string)user.email, (string)user.full_name, (string)user.password_hash, role);
+
+            _logger.LogInformation("Đăng nhập thành công: UserId={UserId}, Email={Email}, Role={Role}, IP={ClientIp}", (long)user.user_id, (string)user.email, role, clientIp);
 
             return Ok(new AuthResponse
             {
