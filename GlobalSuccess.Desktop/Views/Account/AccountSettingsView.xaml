@@ -417,12 +417,7 @@
                     </Border>
 
                     <!-- NOTIFICATION -->
-                    <svgc:SvgViewbox
-                        Grid.Column="2"
-                        Source="/Assets/Icons/bell.svg"
-                        Width="20" Height="20"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center"/>
+                    <profile:NotificationBell Grid.Column="2"/>
 
                     <!-- TOPBAR AVATAR -->
                     <profile:ProfileButton Grid.Column="3"/>

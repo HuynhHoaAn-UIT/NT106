@@ -16,6 +16,9 @@ namespace GlobalSuccess.Desktop.Views.Account
         private readonly long? target;
         private bool isOwner;
         private bool profileIsAdmin;
+        private long profileUserId;
+        private bool isFollowing;
+        private sealed record FollowState(bool IsFollowing, long Followers, long Following);
         private string savedBio = "";
         private byte[]? savedCover, draftCover;
 
@@ -37,6 +40,8 @@ namespace GlobalSuccess.Desktop.Views.Account
                 var profile = await ApiClient.Http.GetFromJsonAsync<PublicProfile>(path);
                 if (profile == null || profile.UserId <= 0) throw new InvalidDataException();
                 isOwner = profile.IsOwner;
+                profileUserId = profile.UserId;
+                FollowButton.Visibility = isOwner ? Visibility.Collapsed : Visibility.Visible;
                 FullName.Text = profile.FullName;
                 AccountId.Text = $"ID #{profile.UserId}";
                 Initials.Text = ProfileButton.Initials(profile.FullName);
@@ -49,8 +54,57 @@ namespace GlobalSuccess.Desktop.Views.Account
                 Card.Visibility = Visibility.Visible;
                 PostsHeading.Text = isOwner ? "Bài viết của tôi" : $"Bài viết của {profile.FullName}";
                 Feedback.Text = "";
+                await LoadFollowAsync();
             }
             catch (Exception) { Feedback.Text = "Không tải được hồ sơ hoặc tài khoản không còn hoạt động."; }
+        }
+
+        private async Task LoadFollowAsync()
+        {
+            var token = ApiClient.SavedToken;
+            FollowButton.IsEnabled = false;
+            try
+            {
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                var status = await ApiClient.Http.GetFromJsonAsync<FollowState>(
+                    $"api/follows/{profileUserId}", timeout.Token);
+                if (!IsLoaded || token != ApiClient.SavedToken || status == null) return;
+                isFollowing = status.IsFollowing;
+                FollowButton.Content = isFollowing ? "Bỏ theo dõi" : "Theo dõi";
+                FollowInfo.Text = $"{status.Followers} người theo dõi  ·  Đang theo dõi {status.Following}";
+                FollowButton.IsEnabled = !isOwner;
+            }
+            catch (Exception)
+            {
+                if (IsLoaded && token == ApiClient.SavedToken)
+                    FollowInfo.Text = "Không tải được trạng thái theo dõi.";
+            }
+        }
+
+        private async void Follow_Click(object sender, RoutedEventArgs e)
+        {
+            if (isOwner || profileUserId <= 0 || string.IsNullOrWhiteSpace(ApiClient.SavedToken)) return;
+            var token = ApiClient.SavedToken;
+            FollowButton.IsEnabled = false;
+            try
+            {
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                var path = $"api/follows/{profileUserId}";
+                using var response = isFollowing
+                    ? await ApiClient.Http.DeleteAsync(path, timeout.Token)
+                    : await ApiClient.Http.PutAsync(path, null, timeout.Token);
+                response.EnsureSuccessStatusCode();
+                if (!IsLoaded || token != ApiClient.SavedToken) return;
+                await LoadFollowAsync();
+            }
+            catch (Exception)
+            {
+                if (IsLoaded && token == ApiClient.SavedToken)
+                {
+                    MessageBox.Show("Không thực hiện được thao tác theo dõi. Vui lòng thử lại.");
+                    await LoadFollowAsync();
+                }
+            }
         }
 
         private static BitmapImage Decode(byte[] data)

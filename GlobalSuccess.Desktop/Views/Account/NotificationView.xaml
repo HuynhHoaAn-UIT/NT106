@@ -412,12 +412,7 @@
                     </Border>
 
                     <!-- NOTIFICATION ICON -->
-                    <svgc:SvgViewbox
-                        Grid.Column="2"
-                        Source="/Assets/Icons/bell.svg"
-                        Width="20" Height="20"
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Center"/>
+                    <profile:NotificationBell x:Name="Bell" Grid.Column="2"/>
 
                     <!-- AVATAR -->
                     <profile:ProfileButton Grid.Column="3"/>
@@ -428,406 +423,73 @@
             <!-- NOTIFICATION CONTENT -->
             <!-- ================================================= -->
 
-            <ScrollViewer Grid.Row="1"
-                          VerticalScrollBarVisibility="Auto"
-                          HorizontalScrollBarVisibility="Disabled">
-
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Margin="32,22,32,24">
-
-                    <!-- PAGE HEADER -->
-                    <Grid Margin="0,0,0,18">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-
-                        <StackPanel>
-                            <TextBlock Text="Thông báo"
-                                       FontFamily="Suez One"
-                                       FontSize="28"
-                                       Foreground="#0F172A"/>
-
-                            <TextBlock Text="Cập nhật mới nhất từ học bổng và cộng đồng"
-                                       FontFamily="Inter"
-                                       FontSize="11"
-                                       Foreground="#94A3B8"
-                                       Margin="0,5,0,0"/>
+                    <DockPanel Margin="0,0,0,18">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Content="Làm mới" Click="Refresh_Click" Style="{StaticResource OutlineButtonStyle}"
+                                    Width="90" Height="38" Margin="0,0,8,0"/>
+                            <Button x:Name="ReadAll" Content="Đánh dấu tất cả đã đọc" Click="ReadAll_Click"
+                                    Style="{StaticResource OutlineButtonStyle}" Width="180" Height="38"/>
                         </StackPanel>
-
-                        <Button Grid.Column="1"
-                                Content="Đánh dấu tất cả đã đọc"
-                                Style="{StaticResource OutlineButtonStyle}"
-                                Width="140"
-                                Height="38"
-                                VerticalAlignment="Center"/>
-                    </Grid>
-
-                    <!-- FILTERS -->
-                    <WrapPanel Margin="0,0,0,12">
-
-                        <Button Content="Tất cả"
-                                Background="#211B70"
-                                Foreground="White"
-                                BorderBrush="#211B70"
-                                Style="{StaticResource FilterButtonStyle}"
-                                Margin="0,0,6,0"/>
-
-                        <Button Content="Chưa đọc"
-                                Style="{StaticResource FilterButtonStyle}"
-                                Margin="0,0,6,0"/>
-
-                        <Button Content="Học bổng"
-                                Style="{StaticResource FilterButtonStyle}"
-                                Margin="0,0,6,0"/>
-
-                        <Button Content="Cộng đồng"
-                                Style="{StaticResource FilterButtonStyle}"/>
-                    </WrapPanel>
-
-                    <Border Height="1"
-                            Background="#E2E8F0"
-                            Margin="0,0,0,14"/>
-
-                    <!-- TWO-COLUMN CONTENT -->
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="2.7*"/>
-                            <ColumnDefinition Width="0.95*"/>
-                        </Grid.ColumnDefinitions>
-
-                        <!-- LEFT: NOTIFICATION LIST -->
-                        <StackPanel Grid.Column="0"
-                                    Margin="0,0,14,0">
-
-                            <!-- NOTIFICATION 1 -->
-                            <Border Style="{StaticResource NotificationCardStyle}">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="40"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="12"/>
-                                    </Grid.ColumnDefinitions>
-
-                                    <Border Width="32"
-                                            Height="32"
-                                            Background="#EEEDFA"
-                                            CornerRadius="8"
-                                            VerticalAlignment="Center">
-                                        <TextBlock Text="♜"
-                                                   FontSize="17"
-                                                   Foreground="#211B70"
-                                                   HorizontalAlignment="Center"
-                                                   VerticalAlignment="Center"/>
-                                    </Border>
-
-                                    <StackPanel Grid.Column="1"
-                                                VerticalAlignment="Center"
-                                                Margin="0,0,8,0">
-
-                                        <TextBlock
-                                            Text="Chúc mừng! Bạn vừa đạt hạng #99 Học bổng NUS Singapore."
-                                            FontFamily="Inter"
-                                            FontSize="10"
-                                            FontWeight="SemiBold"
-                                            Foreground="#0F172A"
-                                            TextWrapping="Wrap"/>
-
-                                        <TextBlock Text="5 phút trước"
-                                                   FontFamily="Inter"
-                                                   FontSize="9"
-                                                   Foreground="#94A3B8"
-                                                   Margin="0,7,0,0"/>
-                                    </StackPanel>
-
-                                    <Ellipse Grid.Column="2"
-                                             Width="6"
-                                             Height="6"
-                                             Fill="#211B70"
-                                             VerticalAlignment="Center"/>
-                                </Grid>
-                            </Border>
-
-                            <!-- NOTIFICATION 2 -->
-                            <Border Style="{StaticResource NotificationCardStyle}">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="40"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="12"/>
-                                    </Grid.ColumnDefinitions>
-
-                                    <Border Width="32"
-                                            Height="32"
-                                            Background="#EEEDFA"
-                                            CornerRadius="8"
-                                            VerticalAlignment="Center">
-                                        <TextBlock Text="♨"
-                                                   FontSize="17"
-                                                   Foreground="#211B70"
-                                                   HorizontalAlignment="Center"
-                                                   VerticalAlignment="Center"/>
-                                    </Border>
-
-                                    <StackPanel Grid.Column="1"
-                                                VerticalAlignment="Center"
-                                                Margin="0,0,8,0">
-
-                                        <TextBlock
-                                            Text="Bạn đã giữ chuỗi hoạt động 7 ngày liên tiếp và nhận thêm 15 XP."
-                                            FontFamily="Inter"
-                                            FontSize="10"
-                                            Foreground="#0F172A"
-                                            TextWrapping="Wrap"/>
-
-                                        <TextBlock Text="2 giờ trước"
-                                                   FontFamily="Inter"
-                                                   FontSize="9"
-                                                   Foreground="#94A3B8"
-                                                   Margin="0,7,0,0"/>
-                                    </StackPanel>
-
-                                    <Ellipse Grid.Column="2"
-                                             Width="6"
-                                             Height="6"
-                                             Fill="#211B70"
-                                             VerticalAlignment="Center"/>
-                                </Grid>
-                            </Border>
-
-                            <!-- NOTIFICATION 3 -->
-                            <Border Style="{StaticResource NotificationCardStyle}">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="40"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="12"/>
-                                    </Grid.ColumnDefinitions>
-
-                                    <Border Width="32"
-                                            Height="32"
-                                            Background="#EEEDFA"
-                                            CornerRadius="8"
-                                            VerticalAlignment="Center">
-                                        <TextBlock Text="♡"
-                                                   FontSize="20"
-                                                   Foreground="#211B70"
-                                                   HorizontalAlignment="Center"
-                                                   VerticalAlignment="Center"/>
-                                    </Border>
-
-                                    <StackPanel Grid.Column="1"
-                                                VerticalAlignment="Center"
-                                                Margin="0,0,8,0">
-
-                                        <TextBlock
-                                            Text="Minh Anh đã thả tim bài viết 'Kinh nghiệm xin thư giới thiệu' của bạn."
-                                            FontFamily="Inter"
-                                            FontSize="10"
-                                            FontWeight="SemiBold"
-                                            Foreground="#0F172A"
-                                            TextWrapping="Wrap"/>
-
-                                        <TextBlock Text="18 phút trước"
-                                                   FontFamily="Inter"
-                                                   FontSize="9"
-                                                   Foreground="#94A3B8"
-                                                   Margin="0,7,0,0"/>
-                                    </StackPanel>
-
-                                    <Ellipse Grid.Column="2"
-                                             Width="6"
-                                             Height="6"
-                                             Fill="#211B70"
-                                             VerticalAlignment="Center"/>
-                                </Grid>
-                            </Border>
-
-                            <!-- NOTIFICATION 4 -->
-                            <Border Style="{StaticResource NotificationCardStyle}">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="40"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="12"/>
-                                    </Grid.ColumnDefinitions>
-
-                                    <Border Width="32"
-                                            Height="32"
-                                            Background="#EEEDFA"
-                                            CornerRadius="8"
-                                            VerticalAlignment="Center">
-                                        <TextBlock Text="▦"
-                                                   FontSize="17"
-                                                   Foreground="#211B70"
-                                                   HorizontalAlignment="Center"
-                                                   VerticalAlignment="Center"/>
-                                    </Border>
-
-                                    <StackPanel Grid.Column="1"
-                                                VerticalAlignment="Center"
-                                                Margin="0,0,8,0">
-
-                                        <TextBlock
-                                            Text="Học bổng MEXT Nhật Bản bạn theo dõi sắp hết hạn trong 3 ngày nữa!"
-                                            FontFamily="Inter"
-                                            FontSize="10"
-                                            FontWeight="SemiBold"
-                                            Foreground="#0F172A"
-                                            TextWrapping="Wrap"/>
-
-                                        <TextBlock Text="1 giờ trước"
-                                                   FontFamily="Inter"
-                                                   FontSize="9"
-                                                   Foreground="#94A3B8"
-                                                   Margin="0,7,0,0"/>
-                                    </StackPanel>
-
-                                    <Ellipse Grid.Column="2"
-                                             Width="6"
-                                             Height="6"
-                                             Fill="#211B70"
-                                             VerticalAlignment="Center"/>
-                                </Grid>
-                            </Border>
-
-                            <!-- NOTIFICATION 5 -->
-                            <Border Style="{StaticResource NotificationCardStyle}">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="40"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="12"/>
-                                    </Grid.ColumnDefinitions>
-
-                                    <Border Width="32"
-                                            Height="32"
-                                            Background="#EEEDFA"
-                                            CornerRadius="8"
-                                            VerticalAlignment="Center">
-                                        <TextBlock Text="♜"
-                                                   FontSize="17"
-                                                   Foreground="#211B70"
-                                                   HorizontalAlignment="Center"
-                                                   VerticalAlignment="Center"/>
-                                    </Border>
-
-                                    <StackPanel Grid.Column="1"
-                                                VerticalAlignment="Center"
-                                                Margin="0,0,8,0">
-
-                                        <TextBlock
-                                            Text="Bạn đã lọt nhóm 100 người dẫn đầu người hướng dẫn tuần này với thứ hạng #42."
-                                            FontFamily="Inter"
-                                            FontSize="10"
-                                            Foreground="#0F172A"
-                                            TextWrapping="Wrap"/>
-
-                                        <TextBlock Text="Hôm qua"
-                                                   FontFamily="Inter"
-                                                   FontSize="9"
-                                                   Foreground="#94A3B8"
-                                                   Margin="0,7,0,0"/>
-                                    </StackPanel>
-
-                                    <!-- READ: NO DOT -->
-                                </Grid>
-                            </Border>
-                        </StackPanel>
-
-                        <!-- RIGHT: OPPORTUNITY CARD AND INFO -->
-                        <StackPanel Grid.Column="1">
-
-                            <!-- OPPORTUNITY CARD -->
-                            <Border Background="White"
-                                    BorderBrush="#E2E8F0"
-                                    BorderThickness="1"
-                                    CornerRadius="12"
-                                    Padding="16"
-                                    Margin="0,0,0,14">
-
-                                <StackPanel>
-
-                                    <TextBlock Text="Theo dõi cơ hội"
-                                               FontFamily="Suez One"
-                                               FontSize="17"
-                                               Foreground="#0F172A"
-                                               Margin="0,0,0,12"/>
-
-                                    <Border Background="#FFF2D9"
-                                            CornerRadius="12"
-                                            Padding="8,4"
-                                            HorizontalAlignment="Left"
-                                            Margin="0,0,0,10">
-
-                                        <TextBlock Text="Học bổng sắp hết hạn"
-                                                   FontFamily="Inter"
-                                                   FontSize="9"
-                                                   FontWeight="SemiBold"
-                                                   Foreground="#B7791F"/>
-                                    </Border>
-
-                                    <TextBlock Text="Học bổng MEXT Nhật Bản"
-                                               FontFamily="Inter"
-                                               FontSize="11"
-                                               FontWeight="SemiBold"
-                                               Foreground="#0F172A"
-                                               Margin="0,0,0,10"/>
-
-                                    <TextBlock
-                                        Text="Hạn nộp còn 3 ngày nữa. Quay lại học bổng đã theo dõi để kiểm tra hồ sơ."
-                                        FontFamily="Inter"
-                                        FontSize="10"
-                                        Foreground="#64748B"
-                                        TextWrapping="Wrap"
-                                        LineHeight="17"
-                                        Margin="0,0,0,12"/>
-
-                                    <Button Content="Xem mục đã lưu"
-                                            Style="{StaticResource PrimaryButtonStyle}"
-                                            Height="36"/>
-                                </StackPanel>
-                            </Border>
-
-                            <!-- NOTIFICATION SETTINGS CARD -->
-                            <Border Background="#EEEDFA"
-                                    BorderBrush="#E5E2F7"
-                                    BorderThickness="1"
-                                    CornerRadius="12"
-                                    Padding="16">
-
-                                <StackPanel>
-
-                                    <TextBlock Text="Thông báo của bạn"
-                                               FontFamily="Suez One"
-                                               FontSize="17"
-                                               Foreground="#0F172A"
-                                               Margin="0,0,0,12"/>
-
-                                    <TextBlock
-                                        Text="Không bỏ lỡ cập nhật về học bổng, tương tác và chuỗi hoạt động."
-                                        FontFamily="Inter"
-                                        FontSize="10"
-                                        Foreground="#64748B"
-                                        TextWrapping="Wrap"
-                                        LineHeight="17"
-                                        Margin="0,0,0,10"/>
-
-                                    <Button Background="Transparent"
-                                            BorderThickness="0"
-                                            HorizontalContentAlignment="Left"
-                                            Padding="0"
-                                            Cursor="Hand">
-
-                                        <TextBlock Text="Cài đặt tài khoản →"
-                                                   FontFamily="Inter"
-                                                   FontSize="10"
-                                                   FontWeight="SemiBold"
-                                                   Foreground="#211B70"/>
-                                    </Button>
-                                </StackPanel>
-                            </Border>
-                        </StackPanel>
-                    </Grid>
+                        <TextBlock Text="Thông báo" FontFamily="Suez One" FontSize="28" Foreground="#0F172A"/>
+                    </DockPanel>
+                    <CheckBox x:Name="UnreadOnly" Content="Chỉ hiện thông báo chưa đọc" Click="Filter_Click"
+                              FontSize="13" Foreground="#475569" Margin="0,0,0,12"/>
+                    <TextBlock x:Name="StatusText" Text="Đang tải thông báo..." Foreground="#64748B"
+                               TextWrapping="Wrap" Margin="0,0,0,12"/>
+                    <ItemsControl x:Name="NotificationList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border CornerRadius="10" Padding="16" Margin="0,0,0,10" BorderThickness="1">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="#FFFFFF"/>
+                                            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsRead}" Value="False">
+                                                    <Setter Property="Background" Value="#F3F0FF"/>
+                                                    <Setter Property="BorderBrush" Value="#D9D2FF"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="20"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Ellipse Width="9" Height="9" Fill="#DC2626" VerticalAlignment="Center" HorizontalAlignment="Left">
+                                            <Ellipse.Style>
+                                                <Style TargetType="Ellipse">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsRead}" Value="True">
+                                                            <Setter Property="Visibility" Value="Hidden"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Ellipse.Style>
+                                        </Ellipse>
+                                        <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                                            <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" FontSize="14"
+                                                       FontWeight="SemiBold" Foreground="#0F172A"/>
+                                            <TextBlock Text="{Binding TimeText}" Foreground="#64748B" FontSize="12" Margin="0,5,0,0"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button Content="Xem hồ sơ" Click="OpenActor_Click" Style="{StaticResource OutlineButtonStyle}"
+                                                    Width="86" Height="32" Margin="0,0,8,0"/>
+                                            <Button Content="Đã đọc" Click="MarkRead_Click" IsEnabled="{Binding CanMarkRead}"
+                                                    Style="{StaticResource OutlineButtonStyle}" Width="78" Height="32"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button x:Name="OlderButton" Visibility="Collapsed" Content="Xem thêm" Click="Older_Click"
+                            Style="{StaticResource OutlineButtonStyle}" Width="100" Height="34" HorizontalAlignment="Center"/>
                 </StackPanel>
             </ScrollViewer>
         </Grid>

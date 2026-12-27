@@ -27,7 +27,7 @@ Requires existing Users, CommunityPosts, Messages, PostLikes and PostComments ta
 
 Types: new_post (referenceId=postId), message (referenceId=messageId, actorId=conversation partner), follow (referenceId=followerId), comment and reaction (referenceId=postId). No private message text is copied. Current reaction is Like. Existing legacy messages may have null referenceId, but actorId is still available. DB stores MESSAGE/LIKE/FOLLOW/NEW_POST/COMMENT.
 
-The DB triggers automatically insert notifications in the same transaction as the successful event. Existing UI and socket calls do not need a second request. Notifications persist when recipients are offline; no self-notifications. Unfollowing and unliking do not erase notification history; deleting a post cascades to its notifications through the existing foreign key. Fetch the API periodically for the future notification UI. Existing mock notification UI and follow button are not wired up by this API change.
+The DB triggers automatically insert notifications in the same transaction as the successful event. Existing UI and socket calls do not need a second request. Notifications persist when recipients are offline; no self-notifications. Unfollowing and unliking do not erase notification history; deleting a post cascades to its notifications through the existing foreign key. The WPF bell polls the unread count every 3 seconds on the active page; the notification view fetches real notifications and supports read/unread filtering and mark-as-read. Profile pages expose Follow/Unfollow and counts. No migration is needed if the five triggers are already installed.
 
 ## Manual integration test
 
@@ -38,3 +38,7 @@ Sign in as A, B and C, recording unread counts first.
 4. A likes and comments on B's post. B sees reaction and comment. Duplicate Like must not create a duplicate; B's own like/comment does not notify B.
 5. B marks one notification read, checks unread-count, then marks all read. C cannot see or mark B's notifications by ID.
 6. Sign in again and confirm notifications persist. Admin can create scholarships; User can change to Mentor then back, but cannot self-promote to Admin.
+
+
+## Desktop test
+Open two clients. In B's public profile from A, click Theo dõi. B's bell should show a red unread count within a polling cycle. Click the bell to read the actual event, then mark it read. Test new post, comment, like and direct message the same way; check the notification only reaches its intended recipient.
