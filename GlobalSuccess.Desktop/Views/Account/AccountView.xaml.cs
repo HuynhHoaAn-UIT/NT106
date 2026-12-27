@@ -11,10 +11,14 @@ namespace GlobalSuccess.Desktop.Views.Account
     public partial class AccountView : UserControl
     {
         private sealed record PublicProfile(long UserId, bool IsOwner, string FullName, string? AvatarUrl, bool IsMentor,
-            bool IsStudent, string Bio, byte[]? Cover);
+            bool IsStudent, string Bio, byte[]? Cover, string Role);
 
         private readonly long? target;
         private bool isOwner;
+        private bool profileIsAdmin;
+        private long profileUserId;
+        private bool isFollowing;
+        private sealed record FollowState(bool IsFollowing, long Followers, long Following);
         private string savedBio = "";
         private byte[]? savedCover, draftCover;
 
@@ -36,19 +40,71 @@ namespace GlobalSuccess.Desktop.Views.Account
                 var profile = await ApiClient.Http.GetFromJsonAsync<PublicProfile>(path);
                 if (profile == null || profile.UserId <= 0) throw new InvalidDataException();
                 isOwner = profile.IsOwner;
+                profileUserId = profile.UserId;
+                FollowButton.Visibility = isOwner ? Visibility.Collapsed : Visibility.Visible;
                 FullName.Text = profile.FullName;
                 AccountId.Text = $"ID #{profile.UserId}";
                 Initials.Text = ProfileButton.Initials(profile.FullName);
                 Avatar.ImageSource = ProfileButton.Avatar(profile.AvatarUrl);
-                ShowParticipation(new Participation(profile.IsMentor, profile.IsStudent));
+                profileIsAdmin = profile.Role == "Admin";
+                ShowParticipation(new Participation(profile.IsMentor, !profile.IsMentor));
                 savedBio = profile.Bio;
                 savedCover = profile.Cover;
                 ShowPublicInfo();
                 Card.Visibility = Visibility.Visible;
                 PostsHeading.Text = isOwner ? "Bài viết của tôi" : $"Bài viết của {profile.FullName}";
                 Feedback.Text = "";
+                await LoadFollowAsync();
             }
             catch (Exception) { Feedback.Text = "Không tải được hồ sơ hoặc tài khoản không còn hoạt động."; }
+        }
+
+        private async Task LoadFollowAsync()
+        {
+            var token = ApiClient.SavedToken;
+            FollowButton.IsEnabled = false;
+            try
+            {
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                var status = await ApiClient.Http.GetFromJsonAsync<FollowState>(
+                    $"api/follows/{profileUserId}", timeout.Token);
+                if (!IsLoaded || token != ApiClient.SavedToken || status == null) return;
+                isFollowing = status.IsFollowing;
+                FollowButton.Content = isFollowing ? "Bỏ theo dõi" : "Theo dõi";
+                FollowInfo.Text = $"{status.Followers} người theo dõi  ·  Đang theo dõi {status.Following}";
+                FollowButton.IsEnabled = !isOwner;
+            }
+            catch (Exception)
+            {
+                if (IsLoaded && token == ApiClient.SavedToken)
+                    FollowInfo.Text = "Không tải được trạng thái theo dõi.";
+            }
+        }
+
+        private async void Follow_Click(object sender, RoutedEventArgs e)
+        {
+            if (isOwner || profileUserId <= 0 || string.IsNullOrWhiteSpace(ApiClient.SavedToken)) return;
+            var token = ApiClient.SavedToken;
+            FollowButton.IsEnabled = false;
+            try
+            {
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                var path = $"api/follows/{profileUserId}";
+                using var response = isFollowing
+                    ? await ApiClient.Http.DeleteAsync(path, timeout.Token)
+                    : await ApiClient.Http.PutAsync(path, null, timeout.Token);
+                response.EnsureSuccessStatusCode();
+                if (!IsLoaded || token != ApiClient.SavedToken) return;
+                await LoadFollowAsync();
+            }
+            catch (Exception)
+            {
+                if (IsLoaded && token == ApiClient.SavedToken)
+                {
+                    MessageBox.Show("Không thực hiện được thao tác theo dõi. Vui lòng thử lại.");
+                    await LoadFollowAsync();
+                }
+            }
         }
 
         private static BitmapImage Decode(byte[] data)
@@ -146,13 +202,7 @@ namespace GlobalSuccess.Desktop.Views.Account
         private void ShowParticipation(Participation value)
         {
             current = value;
-            ParticipationBadge.Text = (value.IsMentor, value.IsStudent) switch
-            {
-                (true, true) => "Mentor · Student",
-                (true, false) => "Mentor",
-                (false, true) => "Student",
-                _ => "Chưa chọn"
-            };
+            ParticipationBadge.Text = profileIsAdmin ? "Admin" : value.IsMentor ? "Mentor" : "User";
         }
 
         private void ToggleParticipation(object sender, RoutedEventArgs e)
@@ -162,19 +212,20 @@ namespace GlobalSuccess.Desktop.Views.Account
                 ParticipationPanel.Visibility = Visibility.Collapsed;
                 return;
             }
-            if (current == null || !isOwner) return;
+            if (current == null || !isOwner || profileIsAdmin) return;
             Mentor.IsChecked = current.IsMentor;
-            Student.IsChecked = current.IsStudent;
+            Student.IsChecked = !current.IsMentor;
             ParticipationPanel.Visibility = Visibility.Visible;
             ParticipationPanel.BringIntoView();
         }
 
         private async void SaveParticipation(object sender, RoutedEventArgs e)
         {
-            var value = new Participation(Mentor.IsChecked == true, Student.IsChecked == true);
+            if (!isOwner || profileIsAdmin) return;
+            var value = new Participation(Mentor.IsChecked == true, Mentor.IsChecked != true);
             if (!value.IsMentor && !value.IsStudent)
             {
-                MessageBox.Show("Chọn Mentor, Student hoặc cả hai.");
+                MessageBox.Show("Chọn Mentor hoặc User.");
                 return;
             }
             SaveStatus.IsEnabled = false;

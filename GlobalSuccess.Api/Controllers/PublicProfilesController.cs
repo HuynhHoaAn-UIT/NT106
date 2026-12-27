@@ -19,7 +19,8 @@ public sealed class PublicProfilesController(IConfiguration config) : Controller
         await using var db = new MySqlConnection(connection);
         var info = await db.QuerySingleOrDefaultAsync("""
             SELECT user_id AS userId, full_name AS fullName, avatar_url AS avatarUrl,
-                   is_mentor AS mentor, is_student AS student
+                   is_mentor AS mentor, is_student AS student,
+                   CASE WHEN `role`='Admin' THEN 'Admin' WHEN is_mentor=1 THEN 'Mentor' ELSE 'User' END AS role
             FROM Users WHERE user_id=@target AND status='ACTIVE'
             """, new { target = id ?? me });
         if (info == null) return NotFound();
@@ -35,7 +36,7 @@ public sealed class PublicProfilesController(IConfiguration config) : Controller
         }
         return Ok(new
         {
-            info.userId, info.fullName, info.avatarUrl, isOwner = (id ?? me) == me,
+            info.userId, info.fullName, info.avatarUrl, info.role, isOwner = (id ?? me) == me,
             isMentor = Convert.ToBoolean(info.mentor), isStudent = Convert.ToBoolean(info.student),
             bio = extra?.Bio ?? "", cover = extra?.Cover
         });

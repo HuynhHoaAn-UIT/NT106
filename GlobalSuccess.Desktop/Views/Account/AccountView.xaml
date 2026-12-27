@@ -362,12 +362,7 @@
                         </Border>
 
                         <!-- NOTIFICATION -->
-                        <svgc:SvgViewbox
-                            Grid.Column="2"
-                            Source="/Assets/Icons/bell.svg"
-                            Width="20" Height="20"
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Center"/>
+                        <profile:NotificationBell Grid.Column="2"/>
 
                         <!-- TOPBAR AVATAR -->
                         <profile:ProfileButton Grid.Column="3"/>
@@ -416,9 +411,16 @@
                                     <TextBlock x:Name="FullName" Foreground="#101828" FontSize="25" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                     <TextBlock x:Name="AccountId" Foreground="#64748B" FontSize="12" Margin="0,4,0,0"/>
                                     <TextBlock x:Name="ParticipationBadge" Foreground="#16765B" FontWeight="SemiBold" Margin="0,6,0,18"/>
+                                    <WrapPanel Margin="0,0,0,14" VerticalAlignment="Center">
+                                        <Button x:Name="FollowButton" Visibility="Collapsed" IsEnabled="False"
+                                                Content="Theo dõi" Click="Follow_Click" Style="{StaticResource PrimaryButtonStyle}"
+                                                Width="120" Margin="0,0,12,0"/>
+                                        <TextBlock x:Name="FollowInfo" Foreground="#64748B" FontSize="13"
+                                                   VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                    </WrapPanel>
                                     <WrapPanel x:Name="ParticipationPanel" Visibility="Collapsed" Margin="0,0,0,16">
-                                        <CheckBox x:Name="Mentor" Content="Mentor" VerticalAlignment="Center" Margin="0,0,20,0"/>
-                                        <CheckBox x:Name="Student" Content="Student" VerticalAlignment="Center" Margin="0,0,20,0"/>
+                                        <RadioButton GroupName="SocialRole" x:Name="Mentor" Content="Mentor" VerticalAlignment="Center" Margin="0,0,20,0"/>
+                                        <RadioButton GroupName="SocialRole" x:Name="Student" Content="User" VerticalAlignment="Center" Margin="0,0,20,0"/>
                                         <Button x:Name="SaveStatus" Content="Lưu trạng thái" Click="SaveParticipation"
                                                 Style="{StaticResource PrimaryButtonStyle}" Width="124"/>
                                     </WrapPanel>
