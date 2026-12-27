@@ -24,7 +24,7 @@ public partial class PostFeed : UserControl
     }
 
     // Dùng INotifyPropertyChanged để UI tự cập nhật khi sửa bài, thả tim, bình luận hoặc lưu bài.
-    private sealed class Post : INotifyPropertyChanged
+    private sealed class Post : INotifyPropertyChanged 
     {
         private string content = "";
         private int likeCount;
@@ -129,7 +129,7 @@ public partial class PostFeed : UserControl
         Feed.ItemsSource = posts;
         Loaded += async (_, _) => await LoadAsync(false);
     }
-
+    //Chuyển sang accountview người được bấm
     private void OpenAuthor(object sender, RoutedEventArgs e)
     {
         if (sender is Button { DataContext: Post post } && post.AuthorId > 0)
@@ -153,13 +153,20 @@ public partial class PostFeed : UserControl
             var page = await ApiClient.Http.GetFromJsonAsync<Post[]>(url, timeout.Token);
             if (!IsLoaded) return;
             if (page == null) throw new JsonException();
+            //chủ động ném lỗi nếu JSON trả về null để nhảy xuống catch
             if (AuthorId.HasValue && page.Any(post => post.AuthorId != AuthorId.Value))
+            //duyệt qua từng phần tử trong mảng page, trả về true ngay lập tức nếu
+            //tìm thấy ít nhất một phần tử thỏa mãn điều kiện bên trong ngoặc
+            //đây là chỗ kiểm tra an toàn khi xem trang cá nhân của người dùng cụ thể
+            //api không thể trả về nhầm bài viết của ngkhac
             {
                 FeedStatus.Text = "Dữ liệu không khớp hồ sơ. Vui lòng khởi động lại API mới nhất.";
                 return;
             }
             if (!older) posts.Clear();
             foreach (var post in page) posts.Add(post);
+            //Đưa từng bài vào ObservableCollection<Post>.
+            //Giao diện WPF sẽ tự động vẽ thêm từng thẻ bài viết ngay lập tức.
             More.Visibility = page.Length == 20 ? Visibility.Visible : Visibility.Collapsed;
             UpdateEmptyStatus();
         }
@@ -172,11 +179,16 @@ public partial class PostFeed : UserControl
 
     private void UpdateEmptyStatus()
     {
-        FeedStatus.Text = posts.Count > 0 ? "" : SavedOnly
-            ? "Bạn chưa lưu bài viết nào."
-            : Mine ? "Bạn chưa đăng bài viết nào."
-            : AuthorId.HasValue ? "Người này chưa đăng bài viết nào."
-            : "Chưa có bài viết. Hãy chia sẻ bài đầu tiên!";
+        if (posts.Count > 0)
+            FeedStatus.Text = ""; // Có bài viết -> xóa sạch dòng thông báo
+        else if (SavedOnly)
+            FeedStatus.Text = "Bạn chưa lưu bài viết nào.";
+        else if (Mine)
+            FeedStatus.Text = "Bạn chưa đăng bài viết nào.";
+        else if (AuthorId.HasValue)
+            FeedStatus.Text = "Người này chưa đăng bài viết nào.";
+        else
+            FeedStatus.Text = "Chưa có bài viết. Hãy chia sẻ bài đầu tiên!";
     }
 
     private void MenuButton_Click(object sender, RoutedEventArgs e)
@@ -186,6 +198,8 @@ public partial class PostFeed : UserControl
             // Gán DataContext thủ công vì ContextMenu nằm ngoài visual tree của card bài viết.
             btn.ContextMenu.PlacementTarget = btn;
             btn.ContextMenu.DataContext = btn.DataContext;
+            //Gán thủ công dòng này giúp truyền đúng object
+            //Post từ nút ⋯ sang cho ContextMenu
             btn.ContextMenu.IsOpen = true;
         }
     }
