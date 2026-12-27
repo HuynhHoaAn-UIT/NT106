@@ -28,7 +28,7 @@ public sealed class ScholarshipController(IConfiguration config) : ControllerBas
         FROM Scholarships s
         LEFT JOIN SavedScholarships b ON b.scholarship_id=s.scholarship_id AND b.user_id=@me
         LEFT JOIN ScholarshipMentors m ON m.scholarship_id=s.scholarship_id AND m.user_id=@me
-            AND EXISTS (SELECT 1 FROM Users WHERE user_id=@me AND is_mentor=1)
+            AND EXISTS (SELECT 1 FROM Users WHERE user_id=@me AND is_mentor=1 AND `role`<>'Admin')
         """;
 
     [HttpGet]
@@ -55,7 +55,7 @@ public sealed class ScholarshipController(IConfiguration config) : ControllerBas
         return Ok(await db.QueryAsync("""
             SELECT u.user_id AS userId, u.full_name AS fullName, u.avatar_url AS avatarUrl
             FROM ScholarshipMentors m JOIN Users u ON m.user_id=u.user_id
-            WHERE m.scholarship_id=@id AND u.status='ACTIVE' AND u.is_mentor=1
+            WHERE m.scholarship_id=@id AND u.status='ACTIVE' AND u.is_mentor=1 AND u.`role`<>'Admin'
             ORDER BY u.full_name, u.user_id
             """, new { id }));
     }
@@ -66,7 +66,7 @@ public sealed class ScholarshipController(IConfiguration config) : ControllerBas
         await using var db = new MySqlConnection(connectionString);
         var args = new { id, me = Me };
         if (!await db.ExecuteScalarAsync<bool>(
-            "SELECT is_mentor FROM Users WHERE user_id=@me AND status='ACTIVE'", args))
+            "SELECT (is_mentor=1 AND `role`<>'Admin') FROM Users WHERE user_id=@me AND status='ACTIVE'", args))
             return StatusCode(403, "Bạn không phải mentor");
         try
         {

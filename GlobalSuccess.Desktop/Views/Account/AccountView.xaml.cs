@@ -11,10 +11,11 @@ namespace GlobalSuccess.Desktop.Views.Account
     public partial class AccountView : UserControl
     {
         private sealed record PublicProfile(long UserId, bool IsOwner, string FullName, string? AvatarUrl, bool IsMentor,
-            bool IsStudent, string Bio, byte[]? Cover);
+            bool IsStudent, string Bio, byte[]? Cover, string Role);
 
         private readonly long? target;
         private bool isOwner;
+        private bool profileIsAdmin;
         private string savedBio = "";
         private byte[]? savedCover, draftCover;
 
@@ -40,7 +41,8 @@ namespace GlobalSuccess.Desktop.Views.Account
                 AccountId.Text = $"ID #{profile.UserId}";
                 Initials.Text = ProfileButton.Initials(profile.FullName);
                 Avatar.ImageSource = ProfileButton.Avatar(profile.AvatarUrl);
-                ShowParticipation(new Participation(profile.IsMentor, profile.IsStudent));
+                profileIsAdmin = profile.Role == "Admin";
+                ShowParticipation(new Participation(profile.IsMentor, !profile.IsMentor));
                 savedBio = profile.Bio;
                 savedCover = profile.Cover;
                 ShowPublicInfo();
@@ -146,13 +148,7 @@ namespace GlobalSuccess.Desktop.Views.Account
         private void ShowParticipation(Participation value)
         {
             current = value;
-            ParticipationBadge.Text = (value.IsMentor, value.IsStudent) switch
-            {
-                (true, true) => "Mentor · Student",
-                (true, false) => "Mentor",
-                (false, true) => "Student",
-                _ => "Chưa chọn"
-            };
+            ParticipationBadge.Text = profileIsAdmin ? "Admin" : value.IsMentor ? "Mentor" : "User";
         }
 
         private void ToggleParticipation(object sender, RoutedEventArgs e)
@@ -162,19 +158,20 @@ namespace GlobalSuccess.Desktop.Views.Account
                 ParticipationPanel.Visibility = Visibility.Collapsed;
                 return;
             }
-            if (current == null || !isOwner) return;
+            if (current == null || !isOwner || profileIsAdmin) return;
             Mentor.IsChecked = current.IsMentor;
-            Student.IsChecked = current.IsStudent;
+            Student.IsChecked = !current.IsMentor;
             ParticipationPanel.Visibility = Visibility.Visible;
             ParticipationPanel.BringIntoView();
         }
 
         private async void SaveParticipation(object sender, RoutedEventArgs e)
         {
-            var value = new Participation(Mentor.IsChecked == true, Student.IsChecked == true);
+            if (!isOwner || profileIsAdmin) return;
+            var value = new Participation(Mentor.IsChecked == true, Mentor.IsChecked != true);
             if (!value.IsMentor && !value.IsStudent)
             {
-                MessageBox.Show("Chọn Mentor, Student hoặc cả hai.");
+                MessageBox.Show("Chọn Mentor hoặc User.");
                 return;
             }
             SaveStatus.IsEnabled = false;

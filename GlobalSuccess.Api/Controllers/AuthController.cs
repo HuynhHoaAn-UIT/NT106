@@ -73,7 +73,7 @@ namespace GlobalSuccess.Api.Controllers
             await connection.OpenAsync();
 
             // Tìm user theo Email trong MySQL Azure (lấy thêm cột status cho Task 30.1)
-            string querySql = "SELECT user_id, email, password_hash, full_name, status, `role` AS account_role FROM Users WHERE email = @Email LIMIT 1";
+            string querySql = "SELECT user_id, email, password_hash, full_name, status, CASE WHEN `role`='Admin' THEN 'Admin' WHEN is_mentor=1 THEN 'Mentor' ELSE 'User' END AS account_role FROM Users WHERE email = @Email LIMIT 1";
             dynamic? user;
             try
             {
@@ -81,10 +81,19 @@ namespace GlobalSuccess.Api.Controllers
             }
             catch (MySqlException e) when (e.Number == 1054)
             {
-                // An older lab database can still sign in, with no admin privileges.
-                user = await connection.QuerySingleOrDefaultAsync<dynamic>(
-                    "SELECT user_id, email, password_hash, full_name, status, 'User' AS account_role FROM Users WHERE email = @Email LIMIT 1",
-                    new { request.Email });
+                // Preserve Admin access on older databases without is_mentor.
+                try
+                {
+                    user = await connection.QuerySingleOrDefaultAsync<dynamic>(
+                        "SELECT user_id, email, password_hash, full_name, status, `role` AS account_role FROM Users WHERE email = @Email LIMIT 1",
+                        new { request.Email });
+                }
+                catch (MySqlException legacy) when (legacy.Number == 1054)
+                {
+                    user = await connection.QuerySingleOrDefaultAsync<dynamic>(
+                        "SELECT user_id, email, password_hash, full_name, status, 'User' AS account_role FROM Users WHERE email = @Email LIMIT 1",
+                        new { request.Email });
+                }
             }
 
             if (user == null)
@@ -101,7 +110,7 @@ namespace GlobalSuccess.Api.Controllers
                 return Unauthorized("Email hoặc Mật khẩu không chính xác.");
 
             // Sinh chuỗi JWT Token (Task 26)
-            string role = (string?)user.account_role == "Admin" ? "Admin" : "User";
+            string role = ((string?)user.account_role) switch { "Admin" => "Admin", "Mentor" => "Mentor", _ => "User" };
             string token = _jwtService.CreateToken((long)user.user_id, (string)user.email, (string)user.full_name, (string)user.password_hash, role);
 
             return Ok(new AuthResponse

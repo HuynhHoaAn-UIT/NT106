@@ -60,7 +60,7 @@ namespace GlobalSuccess.Api.Controllers
                 return Unauthorized();
             await using var db = new MySqlConnection(_connectionString);
             var result = await db.QuerySingleOrDefaultAsync(
-                "SELECT is_mentor AS isMentor, is_student AS isStudent FROM Users WHERE user_id=@id AND status='ACTIVE'",
+                "SELECT (`role` <> 'Admin' AND is_mentor=1) AS isMentor, (`role` <> 'Admin' AND COALESCE(is_mentor,0)=0) AS isStudent FROM Users WHERE user_id=@id AND status='ACTIVE'",
                 new { id });
             if (result == null) return NotFound();
             return Ok(new Participation(Convert.ToBoolean(result.isMentor), Convert.ToBoolean(result.isStudent)));
@@ -69,15 +69,15 @@ namespace GlobalSuccess.Api.Controllers
         [HttpPut("participation")]
         public async Task<IActionResult> SetParticipation(Participation input)
         {
-            if (!input.IsMentor && !input.IsStudent)
-                return BadRequest("Chọn Mentor, Student hoặc cả hai.");
             if (!long.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var id))
                 return Unauthorized();
             await using var db = new MySqlConnection(_connectionString);
+            if (await db.ExecuteScalarAsync<bool>("SELECT EXISTS(SELECT 1 FROM Users WHERE user_id=@id AND `role`='Admin')", new { id }))
+                return Forbid();
             await db.ExecuteAsync("""
-                UPDATE Users SET is_mentor=@IsMentor, is_student=@IsStudent
-                WHERE user_id=@id AND status='ACTIVE'
-                """, new { input.IsMentor, input.IsStudent, id });
+                UPDATE Users SET is_mentor=@IsMentor, is_student=@IsUser
+                WHERE user_id=@id AND status='ACTIVE' AND `role` <> 'Admin'
+                """, new { input.IsMentor, IsUser = !input.IsMentor, id });
             return NoContent();
         }
 
