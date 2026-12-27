@@ -77,9 +77,11 @@ namespace GlobalSuccess.Api.Controllers
             dynamic? user;
             try
             {
+                //sử dụng dapper để ánh xạ email vào @email
                 user = await connection.QuerySingleOrDefaultAsync<dynamic>(querySql, new { request.Email });
             }
             catch (MySqlException e) when (e.Number == 1054)
+            //số lỗi 1054 là để dự phòng nếu database cũ chưa có cột role thì mặc định gán 'User' để vẫn đăng nhập được
             {
                 // An older lab database can still sign in, with no admin privileges.
                 user = await connection.QuerySingleOrDefaultAsync<dynamic>(
